@@ -26,7 +26,7 @@
     </div>
     <div class="d-flex gap-2">
         <a href="{{ route('pembimbing.absensi.index', ['mahasiswa_id' => $pengajuan->mahasiswa_id]) }}" class="btn btn-outline-primary">Lihat Absensi</a>
-        <a href="{{ route('pembimbing.logbook.show', $pengajuan->id) }}" class="btn btn-outline-primary">Lihat Logbook</a>
+        <a href="{{ route('pembimbing.logbook.show', $pengajuan->id) }}" class="btn btn-outline-primary">Lihat Diary Magang</a>
         <a href="{{ route('pembimbing.penilaian.create', $pengajuan->id) }}" class="btn btn-primary">Penilaian Lapangan</a>
     </div>
 </div>

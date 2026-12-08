@@ -8,8 +8,11 @@ use App\Models\Notifikasi;
 use App\Models\PengajuanMagang;
 use PDF;
 use Illuminate\Support\Carbon;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 
@@ -21,7 +24,7 @@ class LogbookController extends Controller
         $pengajuan = $this->findOwnedPengajuan($pengajuanId);
         if (!$this->hasPublishedSuratKeterangan($pengajuan)) {
             return view('mahasiswa.info-butuh-pengajuan', [
-                'feature' => 'Logbook',
+                'feature' => 'Diary Magang',
                 'message' => $this->logbookLockedMessage($pengajuan),
             ]);
         }
@@ -51,7 +54,7 @@ class LogbookController extends Controller
 
         $isAngkatanKhusus = $pengajuan->mahasiswa?->isAngkatanKhususSkKolektif() ?? false;
         if ($isAngkatanKhusus && !$pengajuan->penempatanLengkap()) {
-            return redirect()->back()->with('error', 'Logbook belum dapat diisi karena data penempatan magang belum lengkap.');
+            return redirect()->back()->with('error', 'Diary Magang belum dapat diisi karena data penempatan magang belum lengkap.');
         }
 
         $request->validate([
@@ -63,14 +66,15 @@ class LogbookController extends Controller
             'jam_mulai'       => 'required',
             'jam_selesai'     => 'required',
             'bukti_foto'      => 'required|image|max:5120',
-        ]);
+            'lampiran_pdf'    => 'nullable|file|mimes:pdf|max:10240',
+        ], $this->lampiranValidationMessages());
 
         $tanggalLogbook = $isAngkatanKhusus ? $request->tanggal : now()->toDateString();
         $this->ensureTanggalDalamPeriode($pengajuan, $tanggalLogbook);
 
         $existingToday = Logbook::where('pengajuan_id', $pengajuan->id)->whereDate('tanggal', $tanggalLogbook)->first();
         if ($existingToday) {
-            return redirect()->back()->withInput()->with('error', 'Logbook untuk tanggal tersebut sudah ada. Satu tanggal hanya boleh memiliki satu logbook.');
+            return redirect()->back()->withInput()->with('error', 'Diary Magang untuk tanggal tersebut sudah ada. Satu tanggal hanya boleh memiliki satu entri Diary Magang.');
         }
 
         $fotoPath = $request->file('bukti_foto')->store('images/logbook', 'public');
@@ -91,13 +95,14 @@ class LogbookController extends Controller
             'catatan_dosen'    => null,
             'catatan_mitra'    => null,
         ]);
+        $lampiranWarning = $this->attachLampiranPdf($request, $pengajuan, $logbook);
 
         $pengajuan->loadMissing('mahasiswa', 'bimbingans.dosen.user', 'pembimbingLapangan.user', 'mitra.mitraUsers.user');
         foreach ($pengajuan->bimbingans as $bimbingan) {
             if ($bimbingan->dosen?->user) {
                 Notifikasi::create([
                     'user_id' => $bimbingan->dosen->user->id,
-                    'judul' => 'Logbook Baru',
+                    'judul' => 'Diary Magang Baru',
                     'pesan' => 'Mahasiswa ' . ($pengajuan->mahasiswa->nama_lengkap ?? '-') . ' menginput logbook tanggal ' . $logbook->tanggal . '.',
                     'status' => 'belum',
                     'target_url' => route('dosen.logbook.show', $pengajuan->id),
@@ -108,7 +113,7 @@ class LogbookController extends Controller
         if ($pengajuan->pembimbingLapangan?->user) {
             Notifikasi::create([
                 'user_id' => $pengajuan->pembimbingLapangan->user->id,
-                'judul' => 'Logbook Baru Mahasiswa Magang',
+                'judul' => 'Diary Magang Baru Mahasiswa Magang',
                 'pesan' => 'Mahasiswa ' . ($pengajuan->mahasiswa->nama_lengkap ?? '-') . ' menginput logbook tanggal ' . $logbook->tanggal . '.',
                 'status' => 'belum',
                 'target_url' => route('pembimbing.logbook.show', $pengajuan->id),
@@ -118,7 +123,7 @@ class LogbookController extends Controller
                 if ($mitraUser->user) {
                     Notifikasi::create([
                         'user_id' => $mitraUser->user->id,
-                        'judul' => 'Logbook Baru Mahasiswa Magang',
+                        'judul' => 'Diary Magang Baru Mahasiswa Magang',
                         'pesan' => 'Mahasiswa ' . ($pengajuan->mahasiswa->nama_lengkap ?? '-') . ' menginput logbook tanggal ' . $logbook->tanggal . '.',
                         'status' => 'belum',
                         'target_url' => route('mitra.logbook.show', $pengajuan->id),
@@ -130,12 +135,17 @@ class LogbookController extends Controller
         $pengajuan = PengajuanMagang::findOrFail($pengajuanId);
         $missing = $this->findMissingWeeks($pengajuan);
 
-        $msg = 'Logbook berhasil ditambahkan.';
+        $msg = 'Diary Magang berhasil ditambahkan.';
         if (count($missing)) {
             $msg .= ' Peringatan: ditemukan minggu tanpa entri logbook.';
         }
 
-        return redirect()->back()->with('success', $msg);
+        $redirect = redirect()->back()->with('success', $msg);
+        if ($lampiranWarning) {
+            $redirect->with('warning', $lampiranWarning);
+        }
+
+        return $redirect;
     }
 
     public function edit(Logbook $logbook)
@@ -150,12 +160,12 @@ class LogbookController extends Controller
     {
         $pengajuan = $this->findOwnedPengajuan($logbook->pengajuan_id);
         if (!$this->canModify($logbook)) {
-            return redirect()->route('mahasiswa.logbook.index', $pengajuan->id)->with('error', 'Logbook tidak dapat diubah karena sudah disetujui.');
+            return redirect()->route('mahasiswa.logbook.index', $pengajuan->id)->with('error', 'Diary Magang tidak dapat diubah karena sudah disetujui.');
         }
 
         $isAngkatanKhusus = $pengajuan->mahasiswa?->isAngkatanKhususSkKolektif() ?? false;
         if ($isAngkatanKhusus && !$pengajuan->penempatanLengkap()) {
-            return redirect()->back()->with('error', 'Logbook belum dapat diisi karena data penempatan magang belum lengkap.');
+            return redirect()->back()->with('error', 'Diary Magang belum dapat diisi karena data penempatan magang belum lengkap.');
         }
 
         $request->validate([
@@ -167,7 +177,8 @@ class LogbookController extends Controller
             'jam_mulai'       => 'required',
             'jam_selesai'     => 'required',
             'bukti_foto'      => 'nullable|image|max:5120',
-        ]);
+            'lampiran_pdf'    => 'nullable|file|mimes:pdf|max:10240',
+        ], $this->lampiranValidationMessages());
 
         $tanggalLogbook = $isAngkatanKhusus ? $request->tanggal : $logbook->tanggal;
         $this->ensureTanggalDalamPeriode($pengajuan, $tanggalLogbook);
@@ -176,7 +187,7 @@ class LogbookController extends Controller
             ->where('id', '!=', $logbook->id)
             ->exists();
         if ($duplikatTanggal) {
-            return redirect()->back()->withInput()->with('error', 'Logbook untuk tanggal tersebut sudah ada. Satu tanggal hanya boleh memiliki satu logbook.');
+            return redirect()->back()->withInput()->with('error', 'Diary Magang untuk tanggal tersebut sudah ada. Satu tanggal hanya boleh memiliki satu entri Diary Magang.');
         }
 
         $data = $request->only(['kegiatan', 'output_kegiatan', 'kendala', 'solusi', 'jam_mulai', 'jam_selesai']);
@@ -204,29 +215,38 @@ class LogbookController extends Controller
         }
 
         $logbook->update($data);
+        $lampiranWarning = $this->attachLampiranPdf($request, $pengajuan, $logbook);
 
-        return redirect()->route('mahasiswa.logbook.index', $pengajuan->id)->with('success', 'Logbook berhasil diperbarui.');
+        $redirect = redirect()->route('mahasiswa.logbook.index', $pengajuan->id)->with('success', 'Diary Magang berhasil diperbarui.');
+        if ($lampiranWarning) {
+            $redirect->with('warning', $lampiranWarning);
+        }
+
+        return $redirect;
     }
 
     public function destroy(Logbook $logbook)
     {
         $pengajuan = $this->findOwnedPengajuan($logbook->pengajuan_id);
         if (!$this->canModify($logbook)) {
-            return redirect()->back()->with('error', 'Logbook tidak dapat dihapus karena sudah disetujui.');
+            return redirect()->back()->with('error', 'Diary Magang tidak dapat dihapus karena sudah disetujui.');
         }
 
         if ($logbook->bukti_foto) {
             $this->deletePublicFileIfExists($logbook->bukti_foto);
         }
+        if ($logbook->lampiran_pdf) {
+            $this->deletePublicFileIfExists($logbook->lampiran_pdf);
+        }
         $logbook->delete();
 
-        return redirect()->route('mahasiswa.logbook.index', $pengajuan->id)->with('success', 'Logbook berhasil dihapus.');
+        return redirect()->route('mahasiswa.logbook.index', $pengajuan->id)->with('success', 'Diary Magang berhasil dihapus.');
     }
     public function previewFoto(Logbook $logbook)
     {
         $pengajuan = $this->findOwnedPengajuan($logbook->pengajuan_id);
         abort_unless($this->idsMatch($logbook->pengajuan_id, $pengajuan->id), 403);
-        $extension = pathinfo($this->normalizePublicPath($logbook->bukti_foto) ?: $logbook->bukti_foto, PATHINFO_EXTENSION) ?: 'jpg'; return $this->publicInlineResponse($logbook->bukti_foto, 'Bukti Logbook ' . ($pengajuan->mahasiswa->nama_lengkap ?? 'Mahasiswa') . '.' . $extension);
+        $extension = pathinfo($this->normalizePublicPath($logbook->bukti_foto) ?: $logbook->bukti_foto, PATHINFO_EXTENSION) ?: 'jpg'; return $this->publicInlineResponse($logbook->bukti_foto, 'Bukti Diary Magang ' . ($pengajuan->mahasiswa->nama_lengkap ?? 'Mahasiswa') . '.' . $extension);
     }
 
     public function export(Request $request, $pengajuanId)
@@ -234,7 +254,7 @@ class LogbookController extends Controller
         $this->findOwnedPengajuan($pengajuanId);
         $pengajuan = PengajuanMagang::with(['mahasiswa', 'mitra', 'bimbingans.dosen', 'periode', 'dokumens'])->findOrFail($pengajuanId);
         if (!$this->hasPublishedSuratKeterangan($pengajuan)) {
-            return redirect()->back()->with('error', 'Logbook belum dapat diexport. ' . $this->logbookLockedMessage($pengajuan));
+            return redirect()->back()->with('error', 'Diary Magang belum dapat diexport. ' . $this->logbookLockedMessage($pengajuan));
         }
         $query = Logbook::where('pengajuan_id', $pengajuanId);
 
@@ -328,10 +348,61 @@ class LogbookController extends Controller
     private function logbookLockedMessage(PengajuanMagang $pengajuan): string
     {
         if ($pengajuan->mahasiswa?->isAngkatanKhususSkKolektif()) {
-            return 'Logbook belum dapat diisi karena SK Magang atau data penempatan magang belum tersedia.';
+            return 'Diary Magang belum dapat diisi karena SK Magang atau data penempatan magang belum tersedia.';
         }
 
-        return 'Logbook belum dapat diisi karena Surat Keterangan Magang belum diterbitkan.';
+        return 'Diary Magang belum dapat diisi karena Surat Keterangan Magang belum diterbitkan.';
+    }
+
+    private function lampiranValidationMessages(): array
+    {
+        return [
+            'lampiran_pdf.file' => 'Lampiran logbook harus berupa file PDF.',
+            'lampiran_pdf.mimes' => 'Lampiran logbook harus berupa file PDF.',
+            'lampiran_pdf.max' => 'Ukuran lampiran logbook maksimal 10 MB.',
+        ];
+    }
+
+    private function attachLampiranPdf(Request $request, PengajuanMagang $pengajuan, Logbook $logbook): ?string
+    {
+        if (!$request->hasFile('lampiran_pdf')) {
+            return null;
+        }
+
+        $file = $request->file('lampiran_pdf');
+        if (!$file instanceof UploadedFile || !$file->isValid()) {
+            return 'Lampiran PDF tidak dapat disimpan di server. Diary Magang tetap disimpan tanpa lampiran.';
+        }
+
+        $oldPath = $logbook->lampiran_pdf;
+        $newPath = null;
+
+        try {
+            $filename = now()->format('YmdHis') . '-' . Str::uuid() . '.' . strtolower($file->getClientOriginalExtension() ?: 'pdf');
+            $newPath = $file->storeAs('logbook-lampiran/' . $pengajuan->mahasiswa_id, $filename, 'public');
+
+            $logbook->forceFill(['lampiran_pdf' => $newPath])->save();
+
+            if ($oldPath && $oldPath !== $newPath) {
+                $this->deletePublicFileIfExists($oldPath);
+            }
+
+            return null;
+        } catch (\Throwable $exception) {
+            if ($newPath) {
+                $this->deletePublicFileIfExists($newPath);
+            }
+
+            Log::warning('Lampiran PDF logbook gagal disimpan', [
+                'user_id' => auth()->id(),
+                'logbook_id' => $logbook->id,
+                'pengajuan_id' => $pengajuan->id,
+                'file_size' => $file->getSize(),
+                'message' => $exception->getMessage(),
+            ]);
+
+            return 'Lampiran PDF tidak dapat disimpan di server. Diary Magang tetap disimpan tanpa lampiran.';
+        }
     }
 
     private function inlineFile(string $path, string $filename)

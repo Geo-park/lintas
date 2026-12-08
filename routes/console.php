@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 
 app(\Illuminate\Contracts\Console\Kernel::class)->registerCommand(app(\App\Console\Commands\ClearDemoData::class));
 app(\Illuminate\Contracts\Console\Kernel::class)->registerCommand(app(\App\Console\Commands\SyncPembimbingLapangan::class));
+app(\Illuminate\Contracts\Console\Kernel::class)->registerCommand(app(\App\Console\Commands\ForceKelayakanSeminarReupload::class));

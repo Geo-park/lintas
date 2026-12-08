@@ -4,10 +4,10 @@
 
 @section('content')
 <style>
-    .assessment-page { font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 14px; }
-    .assessment-page .section-title { font-size: 18px; font-weight: 700; color: #2f235f; }
+    .assessment-page { font-size: 14px; }
+    .assessment-page .section-title { font-size: 18px; font-weight: 700; color: #244568; }
     .assessment-table th, .assessment-table td { vertical-align: top; font-size: 13.5px; white-space: normal; }
-    .assessment-table th { font-weight: 700; color: #4b3a78; }
+    .assessment-table th { font-weight: 700; color: #244568; }
     .assessment-badge { font-size: 12px; padding: .38rem .55rem; border-radius: 999px; }
     .assessment-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 </style>

@@ -68,7 +68,7 @@
                         'output_kukerta' => 'Output Kukerta',
                         'file_penilaian_formal_dosen' => 'File Penilaian Formal Dosen Pembimbing',
                         'file_penilaian_formal_pembimbing' => 'File Penilaian Formal Pembimbing Lapangan',
-                        'surat_pengantar' => 'Surat Pengantar/Rekomendasi Magang',
+                        'surat_pengantar' => 'Surat Pengantar Magang',
                         'surat_keterangan_magang' => 'Surat Keterangan Magang',
                         'sk_magang' => 'SK Magang',
                         'surat_seminar' => 'Surat/SK Seminar',
@@ -76,19 +76,39 @@
                     $badge = ['pending'=>'warning','valid'=>'success','revisi'=>'danger'];
                     $manualArchiveDocs = ['surat_diterima', 'proposal_magang'];
                     $isManualArchive = in_array($d->jenis_dokumen, $manualArchiveDocs, true);
+                    $kelayakanDocumentKeys = [
+                        'laporan_hasil_magang' => 'laporan_hasil_magang',
+                        'draft_jurnal' => 'draft_jurnal',
+                        'produk_magang' => 'produk_magang',
+                    ];
+                    $kelayakan = $pengajuan->kelayakanSeminar;
+                    $kelayakanDocumentKey = $kelayakanDocumentKeys[$d->jenis_dokumen] ?? null;
+                    $isKelayakanDocument = $kelayakan && $kelayakanDocumentKey;
                     $statusLabel = $d->status_verifikasi ? ucwords(str_replace('_', ' ', $d->status_verifikasi)) : '-';
+                    $statusBadge = $badge[$d->status_verifikasi] ?? 'secondary';
+                    if ($isKelayakanDocument) {
+                        $statusLabel = $kelayakan->documentStatusLabel($kelayakanDocumentKey);
+                        $statusBadge = $kelayakan->documentStatusBadge($kelayakanDocumentKey);
+                    }
+                    $originalName = match ($d->jenis_dokumen) {
+                        'laporan_hasil_magang' => $kelayakan?->laporan_hasil_magang_original_name,
+                        'draft_jurnal' => $kelayakan?->draft_jurnal_original_name,
+                        'produk_magang' => $kelayakan?->produk_magang_original_name,
+                        default => null,
+                    };
+                    $displayName = $originalName ?: ($d->nama_file ?? basename($d->file_path ?? '') ?: '-');
                 @endphp
                 <tr>
                     <td class="align-top">{{ $labels[$d->jenis_dokumen] ?? ucwords(str_replace('_', ' ', $d->jenis_dokumen)) }}</td>
                     <td class="align-top">
-                        <div>{{ $d->nama_file ?? basename($d->file_path ?? '') ?: '-' }}</div>
+                        <div class="text-break">{{ $displayName }}</div>
                         <small class="text-muted">{{ in_array($d->jenis_dokumen, $systemDocs, true) ? 'Terbit/Admin/Sistem/Modul Terkait' : 'Upload Mahasiswa' }}</small>
                     </td>
                     <td class="align-top">
                         @if($isManualArchive)
                             <span class="text-muted small">-</span>
                         @else
-                            <span class="badge bg-{{ $badge[$d->status_verifikasi] ?? 'secondary' }} student-badge">{{ $statusLabel }}</span>
+                            <span class="badge bg-{{ $statusBadge }} student-badge">{{ $statusLabel }}</span>
                         @endif
                     </td>
                     <td class="align-top">{{ $d->tanggal_upload ?? $d->created_at?->format('Y-m-d') }}</td>

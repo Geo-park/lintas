@@ -16,6 +16,7 @@ use App\Http\Controllers\Admin\PedomanController;
 use App\Http\Controllers\Admin\PeriodeController;
 use App\Http\Controllers\Admin\SeminarController as AdminSeminar;
 use App\Http\Controllers\Admin\SkKolektifController;
+use App\Http\Controllers\Admin\RekapitulasiNilaiController;
 use App\Http\Controllers\Mahasiswa\DashboardController as MahasiswaDashboard;
 use App\Http\Controllers\Mahasiswa\PengajuanController as MahasiswaPengajuan;
 use App\Http\Controllers\Mahasiswa\BimbinganController as MahasiswaBimbingan;
@@ -46,12 +47,15 @@ use App\Http\Controllers\Pembimbing\SeminarController as PembimbingSeminar;
 use App\Http\Controllers\Mitra\AbsensiController as MitraAbsensi;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\NotifikasiController;
+use App\Http\Controllers\Kaprodi\SuratPersetujuanController as KaprodiSuratController;
+use App\Http\Controllers\Mahasiswa\SuratResmiController as MahasiswaSuratResmiController;
+use App\Http\Controllers\Mahasiswa\SuratPermohonanController as MahasiswaSuratPermohonanController;
 use Illuminate\Http\Request;
 
 // ============ AUTH ============
 Route::get('/', fn() => redirect()->route('login'));
 Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
-Route::post('/login', [LoginController::class, 'login'])->name('login.post');
+Route::post('/login', [LoginController::class, 'login'])->middleware('throttle:5,1')->name('login.post');
 Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
 // ============ DASHBOARD REDIRECT ============
@@ -63,6 +67,7 @@ Route::get('/dashboard', function () {
         'dosen'               => redirect()->route('dosen.dashboard'),
         'mitra'               => redirect()->route('mitra.dashboard'),
         'pembimbing_lapangan'=> redirect()->route('pembimbing.dashboard'),
+        'kaprodi'             => redirect()->route('kaprodi.dashboard'),
         default               => redirect('/'),
     };
 })->middleware('auth')->name('dashboard');
@@ -131,6 +136,10 @@ Route::prefix('admin')->middleware(['auth', 'role:admin,superadmin'])->name('adm
     Route::resource('pedoman', PedomanController::class)->except(['show']);
     Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');
     Route::get('/laporan/export', [LaporanController::class, 'export'])->name('laporan.export');
+    Route::get('/laporan/kukerta/{laporan}/{type}/{index?}', [LaporanController::class, 'kukertaFile'])->name('laporan.kukerta.file');
+    Route::get('/rekapitulasi-nilai', [RekapitulasiNilaiController::class, 'index'])->name('rekapitulasi-nilai.index');
+    Route::get('/rekapitulasi-nilai/export/csv', [RekapitulasiNilaiController::class, 'exportCsv'])->name('rekapitulasi-nilai.export.csv');
+    Route::get('/rekapitulasi-nilai/export/xlsx', [RekapitulasiNilaiController::class, 'exportXlsx'])->name('rekapitulasi-nilai.export.xlsx');
 });
 
 Route::middleware('auth')->group(function () {
@@ -142,19 +151,23 @@ Route::middleware('auth')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
-    Route::get('/profile/edit', [ProfileController::class, 'edit'])->name('profile.edit');
-    Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::get('/notifikasi', [NotifikasiController::class, 'index'])->name('notifikasi.index');
     Route::get('/notifikasi/{notifikasi}/read', [NotifikasiController::class, 'read'])->name('notifikasi.read');
     Route::post('/notifikasi/read-all', [NotifikasiController::class, 'readAll'])->name('notifikasi.read-all');
     Route::delete('/notifikasi/delete-all', [NotifikasiController::class, 'destroyAll'])->name('notifikasi.destroy-all');
     Route::delete('/notifikasi/{notifikasi}', [NotifikasiController::class, 'destroy'])->name('notifikasi.destroy');
     Route::get('/logbook/{logbook}/bukti/preview', [\App\Http\Controllers\LogbookBuktiController::class, 'preview'])->name('logbook.bukti.preview');
+    Route::get('/logbook/{logbook}/lampiran/preview', [\App\Http\Controllers\LogbookLampiranController::class, 'preview'])->name('logbook.lampiran.preview');
+    Route::get('/seminar/kelayakan/{kelayakan}/dokumen/{documentKey}/preview', [\App\Http\Controllers\KelayakanSeminarDocumentController::class, 'preview'])->name('seminar.kelayakan.document.preview');
+    Route::get('/seminar/kelayakan/{kelayakan}/dokumen/{documentKey}/download', [\App\Http\Controllers\KelayakanSeminarDocumentController::class, 'download'])->name('seminar.kelayakan.document.download');
+    Route::get('/seminar/kelayakan-archive/{archive}/dokumen/{documentKey}/preview', [\App\Http\Controllers\KelayakanSeminarDocumentController::class, 'previewArchive'])->name('seminar.kelayakan.archive.preview');
+    Route::get('/seminar/kelayakan-archive/{archive}/dokumen/{documentKey}/download', [\App\Http\Controllers\KelayakanSeminarDocumentController::class, 'downloadArchive'])->name('seminar.kelayakan.archive.download');
 });
 
 // ============ MAHASISWA ============
 Route::prefix('mahasiswa')->middleware(['auth', 'role:mahasiswa'])->name('mahasiswa.')->group(function () {
     Route::get('/dashboard', [MahasiswaDashboard::class, 'index'])->name('dashboard');
+    Route::get('/pengajuan/sk-magang', [MahasiswaPengajuan::class, 'createSk'])->name('pengajuan.sk.create');
     Route::resource('pengajuan', MahasiswaPengajuan::class)->only(['index', 'create', 'store', 'show', 'edit', 'update']);
     Route::post('/pengajuan/{pengajuan}/cancel', [MahasiswaPengajuan::class, 'cancel'])->name('pengajuan.cancel');
     Route::get('/mitra', [MahasiswaMitra::class, 'index'])->name('mitra.index');
@@ -276,12 +289,30 @@ Route::prefix('mitra')->middleware(['auth', 'role:mitra'])->name('mitra.')->grou
     Route::get('/penilaian', [MitraPenilaian::class, 'index'])->name('penilaian.index');
     Route::get('/penilaian/{pengajuanId}', [MitraPenilaian::class, 'create'])->name('penilaian.create');
     Route::post('/penilaian/{pengajuanId}', [MitraPenilaian::class, 'store'])->name('penilaian.store');
-});Route::get('/run-migration-temp-direct', function () {
-    try {
-        \Illuminate\Support\Facades\Artisan::call('migrate', ['--force' => true]);
-        \Illuminate\Support\Facades\Artisan::call('optimize:clear');
-        return "Migrasi database dan pembersihan cache BERHASIL!";
-    } catch (\Exception $e) {
-        return "Error: " . $e->getMessage();
-    }
+});
+
+// ============ KAPRODI PERSATUAN SURAT ============
+Route::prefix('kaprodi')->middleware(['auth', 'role:kaprodi'])->name('kaprodi.')->group(function () {
+    Route::get('/profil', [\App\Http\Controllers\Kaprodi\ProfilController::class, 'edit'])->name('profil.edit');
+    Route::put('/profil', [\App\Http\Controllers\Kaprodi\ProfilController::class, 'update'])->name('profil.update');
+    Route::get('/dashboard', [KaprodiSuratController::class, 'dashboard'])->name('dashboard');
+    Route::get('/persetujuan', [KaprodiSuratController::class, 'index'])->name('persetujuan.index');
+    Route::get('/persetujuan/riwayat', [KaprodiSuratController::class, 'history'])->name('persetujuan.history');
+    Route::get('/persetujuan/{id}', [KaprodiSuratController::class, 'show'])->name('persetujuan.show');
+    Route::post('/persetujuan/{id}/approve', [KaprodiSuratController::class, 'approve'])->name('persetujuan.approve');
+    Route::post('/persetujuan/{id}/reject', [KaprodiSuratController::class, 'reject'])->name('persetujuan.reject');
+    Route::get('/persetujuan/{id}/preview', [KaprodiSuratController::class, 'previewPreliminaryPdf'])->name('persetujuan.preview');
+});
+
+// ============ MAHASISWA SURAT PERMOHONAN MAGANG & SURAT RESMI DOWNLOAD ============
+Route::prefix('mahasiswa')->middleware(['auth', 'role:mahasiswa'])->name('mahasiswa.')->group(function () {
+    // Surat Permohonan Magang (Stage 3: Workflow Mandiri Mahasiswa → Kaprodi)
+    Route::get('/surat-permohonan', [MahasiswaSuratPermohonanController::class, 'index'])->name('surat-permohonan.index');
+    Route::get('/surat-permohonan/create', [MahasiswaSuratPermohonanController::class, 'create'])->name('surat-permohonan.create');
+    Route::post('/surat-permohonan', [MahasiswaSuratPermohonanController::class, 'store'])->name('surat-permohonan.store');
+    Route::get('/surat-permohonan/{id}', [MahasiswaSuratPermohonanController::class, 'show'])->name('surat-permohonan.show');
+
+    // Unduh / pratinjau PDF final surat resmi yang sudah terbit
+    Route::get('/surat-resmi/{id}/download', [MahasiswaSuratResmiController::class, 'download'])->name('surat-resmi.download');
+    Route::get('/surat-resmi/{id}/preview', [MahasiswaSuratResmiController::class, 'preview'])->name('surat-resmi.preview');
 });

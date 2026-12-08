@@ -12,7 +12,7 @@
         $deadline = $laporan->mahasiswa?->isAngkatanKhususSkKolektif() ? $laporan->mahasiswa->deadlineLaporanMagang() : null;
     @endphp
     @if($deadline)
-        <div class="rounded-3 border px-3 py-2 mb-3 small" style="background:#f4efff;border-color:#ded2ff!important;color:#3b2678;">
+        <div class="rounded-3 border px-3 py-2 mb-3 small" style="background:#FFF2C9;border-color:#DDD5C8!important;color:#244568;">
             Deadline pengumpulan: <strong>{{ \Illuminate\Support\Carbon::parse($deadline)->locale('id')->translatedFormat('d F Y \p\u\k\u\l H.i') }}</strong>
             @if($laporan->status === 'terlambat')
                 <span class="badge bg-danger ms-2">Terlambat</span>

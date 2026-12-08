@@ -4,18 +4,18 @@
 
 @section('content')
 <style>
-    .assessment-page { font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 14px; }
-    .assessment-section { border: 1px solid #e7ddff; border-radius: 14px; padding: 18px; background: #fff; }
-    .assessment-section-title { font-size: 18px; font-weight: 700; color: #2f235f; margin-bottom: 4px; }
-    .assessment-info { background: #f6f1ff; border: 1px solid #e2d6ff; border-radius: 14px; padding: 14px 16px; }
+    .assessment-page { font-size: 14px; }
+    .assessment-section { border: 1px solid #DDD5C8; border-radius: 14px; padding: 18px; background: #FFFAF2; }
+    .assessment-section-title { font-size: 18px; font-weight: 700; color: #244568; margin-bottom: 4px; }
+    .assessment-info { background: #F3EDE2; border: 1px solid #DDD5C8; border-radius: 14px; padding: 14px 16px; }
     .assessment-table th, .assessment-table td { vertical-align: top; font-size: 13.5px; white-space: normal; }
-    .assessment-table th { font-weight: 700; color: #4b3a78; }
+    .assessment-table th { font-weight: 700; color: #244568; }
     .assessment-badge { font-size: 12px; padding: .38rem .55rem; border-radius: 999px; }
 </style>
 @if(session('error'))<div class="alert alert-danger">{{ session('error') }}</div>@endif
 @if($errors->any())
 <div class="alert alert-danger">
-    <strong>Penilaian belum bisa disimpan.</strong>
+    <strong>Nilai belum berhasil disimpan. Periksa kembali input nilai.</strong>
     <ul class="mb-0 mt-2">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
 </div>
 @endif
@@ -73,7 +73,7 @@
             @foreach($fields as $name => $label)
             <div class="col-md-6">
                 <label class="form-label fw-semibold">{{ $loop->iteration }}. {{ $label }}</label>
-                <input type="number" name="{{ $name }}" class="form-control @error($name) is-invalid @enderror" min="1" max="100" step="0.01" value="{{ old($name, $penilaian?->{$name}) }}" required>
+                <input type="number" name="{{ $name }}" class="form-control @error($name) is-invalid @enderror" min="1" max="100" step="1" value="{{ old($name, $penilaian?->{$name}) }}" required>
                 @error($name)<div class="invalid-feedback">{{ $message }}</div>@enderror
             </div>
             @endforeach
@@ -89,8 +89,8 @@
             <div class="col-12">
                 <hr>
                 <h6 class="assessment-section-title mb-1">Penilaian Tahap 2 - Seminar Hasil Magang</h6>
-                <div class="text-muted small">Kurang Memuaskan: 50-60 &bull; Memuaskan: 70-80 &bull; Sangat Memuaskan: 90-100.</div>
-                <div class="small text-muted mt-1">Status seminar: <strong>{{ ucwords(str_replace('_', ' ', $pengajuan->status_seminar ?: 'belum')) }}</strong> / Jadwal: <strong>{{ $pengajuan->seminar_tanggal ?: '-' }} {{ $pengajuan->seminar_jam ?: '' }}</strong></div>
+                <div class="text-muted small">Nilai diisi dari 1 sampai 100.</div>
+                <div class="small text-muted mt-1">Status seminar: <strong>{{ ucwords(str_replace('_', ' ', $pengajuan->status_seminar ?: 'belum')) }}</strong> / Jadwal: <strong>{{ $pengajuan->seminar_tanggal ?: '-' }} {{ $pengajuan->seminar_jam ? substr($pengajuan->seminar_jam, 0, 5) : '' }}</strong></div>
             </div>
             @if($pengajuan->status_seminar === 'selesai')
                 <div class="col-12">
@@ -105,7 +105,7 @@
                                         <td class="align-top">{{ $label }}</td>
                                         <td class="align-top">{{ $bobot }}%</td>
                                         <td class="align-top">
-                                            <input type="number" name="{{ $name }}" class="form-control form-control-sm @error($name) is-invalid @enderror" min="50" max="100" value="{{ old($name, $penilaian?->{$name}) }}">
+                                            <input type="number" name="{{ $name }}" class="form-control form-control-sm @error($name) is-invalid @enderror" min="1" max="100" step="1" value="{{ old($name, $penilaian?->{$name}) }}">
                                             @error($name)<div class="invalid-feedback">{{ $message }}</div>@enderror
                                         </td>
                                     </tr>
@@ -126,7 +126,7 @@
                                         <td class="align-top">{{ $label }}</td>
                                         <td class="align-top">{{ $bobot }}%</td>
                                         <td class="align-top">
-                                            <input type="number" name="{{ $name }}" class="form-control form-control-sm @error($name) is-invalid @enderror" min="50" max="100" value="{{ old($name, $penilaian?->{$name}) }}">
+                                            <input type="number" name="{{ $name }}" class="form-control form-control-sm @error($name) is-invalid @enderror" min="1" max="100" step="1" value="{{ old($name, $penilaian?->{$name}) }}">
                                             @error($name)<div class="invalid-feedback">{{ $message }}</div>@enderror
                                         </td>
                                     </tr>

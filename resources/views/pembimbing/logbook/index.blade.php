@@ -1,6 +1,6 @@
 @extends('layouts.app')
-@section('title', 'Logbook Mahasiswa')
-@section('page-title', 'Logbook Mahasiswa')
+@section('title', 'Diary Magang Mahasiswa')
+@section('page-title', 'Diary Magang Mahasiswa')
 
 @section('content')
 @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
@@ -24,7 +24,7 @@
 <div class="card p-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
-            <h6 class="fw-bold mb-1">{{ $isDetail ? 'Logbook - ' . ($pengajuan->mahasiswa->nama_lengkap ?? '-') : 'Logbook Mahasiswa Magang' }}</h6>
+            <h6 class="fw-bold mb-1">{{ $isDetail ? 'Diary Magang - ' . ($pengajuan->mahasiswa->nama_lengkap ?? '-') : 'Diary Magang Mahasiswa Magang' }}</h6>
             <div class="text-muted small">{{ $isDetail ? 'Daftar logbook mahasiswa yang dipilih.' : 'Pilih mahasiswa bimbingan untuk melihat dan memvalidasi logbook.' }}</div>
         </div>
     </div>
@@ -39,7 +39,7 @@
                     <th class="align-top">Program Studi</th>
                     <th class="align-top">Instansi/Mitra</th>
                     <th class="align-top">Periode Magang</th>
-                    <th class="align-top">Jumlah Logbook</th>
+                    <th class="align-top">Jumlah Diary Magang</th>
                     <th class="align-top">Status Kelengkapan</th>
                     <th class="align-top">Aksi</th>
                 </tr>
@@ -88,7 +88,7 @@
     </form>
 
     @if(!empty($missing) && count($missing))
-    <div class="alert alert-warning">Logbook mingguan belum lengkap. Sistem mendeteksi minggu yang belum memiliki logbook lengkap dan disetujui dosen serta pembimbing lapangan: {{ implode(', ', $missing) }}.</div>
+    <div class="alert alert-warning">Diary Magang mingguan belum lengkap. Sistem mendeteksi minggu yang belum memiliki Diary Magang lengkap dan disetujui dosen serta pembimbing lapangan: {{ implode(', ', $missing) }}.</div>
     @endif
 
     <div class="table-responsive">
@@ -100,6 +100,7 @@
                     <th class="align-top">Kegiatan</th>
                     <th class="align-top">Output/Kendala/Solusi</th>
                     <th class="align-top">Bukti</th>
+                    <th class="align-top">Lampiran PDF</th>
                     <th class="align-top">Status Dosen Pembimbing</th>
                     <th class="align-top">Status Pembimbing Lapangan</th>
                     <th class="align-top">Catatan Pembimbing Lapangan</th>
@@ -128,6 +129,13 @@
                             <span class="text-muted small">Belum ada</span>
                         @endif
                     </td>
+                    <td class="align-top">
+                        @if($l->lampiran_pdf)
+                            <a href="{{ route('logbook.lampiran.preview', [$l->id, 'v' => optional($l->updated_at)->timestamp]) }}" target="_blank" class="btn btn-sm btn-outline-secondary">Lihat Lampiran PDF</a>
+                        @else
+                            <span class="text-muted small">Tidak ada lampiran</span>
+                        @endif
+                    </td>
                     <td class="align-top"><span class="badge bg-{{ $badge[$l->status_dosen ?? 'pending'] ?? 'secondary' }}">{{ $formatStatus($l->status_dosen ?? 'pending') }}</span></td>
                     <td class="align-top"><span class="badge bg-{{ $badge[$l->status_mitra ?? 'pending'] ?? 'secondary' }}">{{ $formatStatus($l->status_mitra ?? 'pending') }}</span></td>
                     <td class="align-top">{{ $l->catatan_mitra ?: 'Tidak ada' }}</td>
@@ -153,7 +161,7 @@
                     </td>
                 </tr>
                 @empty
-                <tr><td colspan="9" class="text-center text-muted py-4">Belum ada logbook mahasiswa magang.</td></tr>
+                <tr><td colspan="10" class="text-center text-muted py-4">Belum ada Diary Magang mahasiswa magang.</td></tr>
                 @endforelse
             </tbody>
         </table>

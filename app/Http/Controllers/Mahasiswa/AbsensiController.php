@@ -19,7 +19,7 @@ class AbsensiController extends Controller
     {
         $mahasiswa = auth()->user()->mahasiswaProfile;
         if (!$mahasiswa?->absensiAktif()) {
-            return view('mahasiswa.info-butuh-pengajuan', ['feature' => 'Absensi Magang', 'message' => $mahasiswa?->isAbsensiNonaktif() ? 'Fitur Absensi Magang sedang dinonaktifkan untuk angkatan 2023.' : 'Fitur Absensi Magang sedang dinonaktifkan untuk periode ini.']);
+            return view('mahasiswa.info-butuh-pengajuan', ['feature' => 'Absensi Magang', 'message' => $mahasiswa?->isAbsensiNonaktif() ? 'Fitur Absensi Magang sedang dinonaktifkan untuk angkatan Anda.' : 'Fitur Absensi Magang sedang dinonaktifkan untuk periode ini.']);
         }
 
         $pengajuan = $this->activePengajuan();
@@ -46,7 +46,7 @@ class AbsensiController extends Controller
     {
         $mahasiswa = auth()->user()->mahasiswaProfile;
         if (!$mahasiswa?->absensiAktif()) {
-            return redirect()->route('mahasiswa.absensi.index')->with('error', $mahasiswa?->isAbsensiNonaktif() ? 'Fitur Absensi Magang sedang dinonaktifkan untuk angkatan 2023.' : 'Fitur Absensi Magang sedang dinonaktifkan untuk periode ini.');
+            return redirect()->route('mahasiswa.absensi.index')->with('error', $mahasiswa?->isAbsensiNonaktif() ? 'Fitur Absensi Magang sedang dinonaktifkan untuk angkatan Anda.' : 'Fitur Absensi Magang sedang dinonaktifkan untuk periode ini.');
         }
 
         $pengajuan = $this->activePengajuan();

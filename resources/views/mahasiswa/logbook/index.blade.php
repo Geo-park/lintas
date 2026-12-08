@@ -1,6 +1,6 @@
 @extends('layouts.app')
-@section('title', 'Logbook')
-@section('page-title', 'Logbook Magang')
+@section('title', 'Diary Magang')
+@section('page-title', 'Diary Magang')
 
 @section('content')
 <style>
@@ -8,12 +8,15 @@
     .logbook-desktop-table td { vertical-align: top; white-space: normal; }
     .logbook-desktop-table .col-kegiatan { min-width: 220px; }
     .logbook-desktop-table .col-output { min-width: 200px; }
-    .logbook-mobile-card { border: 1px solid #e8ddff; border-radius: 12px; padding: 14px; background: #fff; }
+    .logbook-mobile-card { border: 1px solid #DDD5C8; border-radius: 12px; padding: 14px; background: #FFFAF2; }
     .logbook-mobile-card + .logbook-mobile-card { margin-top: 12px; }
 </style>
+@if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
+@if(session('warning'))<div class="alert alert-warning">{{ session('warning') }}</div>@endif
+@if(session('error'))<div class="alert alert-danger">{{ session('error') }}</div>@endif
 @if($errors->any())
 <div class="alert alert-danger">
-    <strong>Logbook belum bisa disimpan.</strong>
+    <strong>Diary Magang belum bisa disimpan.</strong>
     <ul class="mb-0 mt-2">
         @foreach($errors->all() as $error)
         <li>{{ $error }}</li>
@@ -25,7 +28,7 @@
 <div class="card p-4 mb-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
-            <h6 class="student-card-title mb-1">Tambah Logbook</h6>
+            <h6 class="student-card-title mb-1">Tambah Diary Magang</h6>
             <div class="text-muted small">Isi aktivitas magang dan unggah foto bukti kegiatan.</div>
         </div>
         <a href="{{ route('mahasiswa.dashboard') }}" class="btn btn-sm btn-outline-secondary">Kembali</a>
@@ -76,13 +79,20 @@
                 <textarea name="solusi" class="form-control @error('solusi') is-invalid @enderror" rows="3">{{ old('solusi') }}</textarea>
                 @error('solusi')<div class="invalid-feedback">{{ $message }}</div>@enderror
             </div>
-            <div class="col-md-8">
+            <div class="col-md-6">
                 <label class="form-label">Foto Bukti Kegiatan <span class="text-danger">*</span></label>
                 <input type="file" name="bukti_foto" class="form-control @error('bukti_foto') is-invalid @enderror" accept="image/*" required>
+                <div class="form-text">Foto bukti kegiatan wajib diunggah.</div>
                 @error('bukti_foto')<div class="invalid-feedback">{{ $message }}</div>@enderror
             </div>
-            <div class="col-md-4 d-grid align-items-end">
-                <button type="submit" class="btn btn-primary mt-md-4">Simpan Logbook</button>
+            <div class="col-md-6">
+                <label class="form-label">Lampiran PDF</label>
+                <input type="file" name="lampiran_pdf" class="form-control @error('lampiran_pdf') is-invalid @enderror" accept=".pdf,application/pdf">
+                <div class="form-text">Lampiran bukti kegiatan (opsional, PDF maksimal 10 MB)</div>
+                @error('lampiran_pdf')<div class="invalid-feedback">{{ $message }}</div>@enderror
+            </div>
+            <div class="col-12 d-grid d-md-flex justify-content-md-end">
+                <button type="submit" class="btn btn-primary mt-md-4">Simpan Diary Magang</button>
             </div>
         </div>
     </form>
@@ -92,8 +102,8 @@
 <div class="card p-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
-            <h6 class="student-card-title mb-1">Riwayat Logbook</h6>
-            <div class="text-muted small">Logbook yang sudah disimpan akan tampil di sini dan dapat dilihat oleh dosen pembimbing serta pembimbing lapangan terkait.</div>
+            <h6 class="student-card-title mb-1">Riwayat Diary Magang</h6>
+            <div class="text-muted small">Diary Magang yang sudah disimpan akan tampil di sini dan dapat dilihat oleh dosen pembimbing serta pembimbing lapangan terkait.</div>
         </div>
         <form class="row g-2" action="{{ route('mahasiswa.logbook.index', $pengajuan->id) }}" method="GET">
             <div class="col-auto"><input type="date" name="from" class="form-control form-control-sm" value="{{ request('from') }}"></div>
@@ -119,7 +129,7 @@
     </div>
 
     @if(!empty($missing) && count($missing))
-    <div class="alert alert-warning">Logbook mingguan belum lengkap. Anda belum mengisi logbook untuk minggu: {{ implode(', ', $missing) }}.</div>
+    <div class="alert alert-warning">Diary Magang mingguan belum lengkap. Anda belum mengisi Diary Magang untuk minggu: {{ implode(', ', $missing) }}.</div>
     @endif
 
     <div class="table-responsive d-none d-md-block">
@@ -137,6 +147,7 @@
                     <th class="align-top">Catatan Dosen Pembimbing</th>
                     <th class="align-top">Catatan Pembimbing Lapangan</th>
                     <th class="align-top">Foto Bukti</th>
+                    <th class="align-top">Lampiran PDF</th>
                     <th class="align-top">Aksi</th>
                 </tr>
             </thead>
@@ -166,6 +177,13 @@
                         @endif
                     </td>
                     <td class="align-top">
+                        @if($l->lampiran_pdf)
+                        <a href="{{ route('logbook.lampiran.preview', [$l->id, 'v' => optional($l->updated_at)->timestamp]) }}" target="_blank" class="btn btn-sm btn-outline-primary">Lihat Lampiran PDF</a>
+                        @else
+                        <span class="text-muted small">Tidak ada lampiran</span>
+                        @endif
+                    </td>
+                    <td class="align-top">
                         @if(in_array($l->status_validasi, ['pending','revisi'], true))
                         <div class="student-action-buttons">
                         <a href="{{ route('mahasiswa.logbook.edit', $l->id) }}" class="btn btn-sm btn-outline-warning">Edit</a>
@@ -180,7 +198,7 @@
                     </td>
                 </tr>
                 @empty
-                <tr><td colspan="12" class="text-center text-muted py-4">Belum ada logbook.</td></tr>
+                <tr><td colspan="13" class="text-center text-muted py-4">Belum ada Diary Magang.</td></tr>
                 @endforelse
             </tbody>
         </table>
@@ -220,13 +238,18 @@
                     @if($l->bukti_foto)
                         <a href="{{ route('logbook.bukti.preview', $l->id) }}" target="_blank" class="btn btn-sm btn-outline-primary">Lihat Bukti</a>
                     @endif
+                    @if($l->lampiran_pdf)
+                        <a href="{{ route('logbook.lampiran.preview', [$l->id, 'v' => optional($l->updated_at)->timestamp]) }}" target="_blank" class="btn btn-sm btn-outline-primary">Lihat Lampiran PDF</a>
+                    @else
+                        <span class="text-muted small align-self-center">Tidak ada lampiran</span>
+                    @endif
                     @if(in_array($l->status_validasi, ['pending','revisi'], true))
                         <a href="{{ route('mahasiswa.logbook.edit', $l->id) }}" class="btn btn-sm btn-outline-warning">Edit</a>
                     @endif
                 </div>
             </div>
         @empty
-            <div class="text-center text-muted py-4">Belum ada logbook.</div>
+            <div class="text-center text-muted py-4">Belum ada Diary Magang.</div>
         @endforelse
     </div>
     @if($logbooks->hasMorePages() || $logbooks->currentPage() > 1)

@@ -11,7 +11,7 @@ return [
     |
     */
     'angkatan_khusus_sk_kolektif' => array_filter(array_map('trim', explode(',', env('MBKM_ANGKATAN_KHUSUS_SK_KOLEKTIF', '2023')))),
-    'absensi_nonaktif_angkatan' => array_filter(array_map('trim', explode(',', env('MBKM_ABSENSI_NONAKTIF_ANGKATAN', '2023')))),
+    'absensi_nonaktif_angkatan' => array_filter(array_map('trim', explode(',', env('MBKM_ABSENSI_NONAKTIF_ANGKATAN', '')))),
     'deadline_laporan_magang_angkatan' => [
         '2023' => env('MBKM_DEADLINE_LAPORAN_2023', '2026-06-26 23:59:00'),
     ],

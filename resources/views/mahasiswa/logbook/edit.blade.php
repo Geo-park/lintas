@@ -1,10 +1,21 @@
 @extends('layouts.app')
-@section('title', 'Edit Logbook')
-@section('page-title', 'Edit Logbook')
+@section('title', 'Edit Diary Magang')
+@section('page-title', 'Edit Diary Magang')
 
 @section('content')
+@if(session('warning'))<div class="alert alert-warning">{{ session('warning') }}</div>@endif
+@if($errors->any())
+<div class="alert alert-danger">
+    <strong>Diary Magang belum bisa diperbarui.</strong>
+    <ul class="mb-0 mt-2">
+        @foreach($errors->all() as $error)
+        <li>{{ $error }}</li>
+        @endforeach
+    </ul>
+</div>
+@endif
 <div class="card p-4">
-    <h6 class="student-card-title mb-3">Edit Logbook</h6>
+    <h6 class="student-card-title mb-3">Edit Diary Magang</h6>
     <form action="{{ route('mahasiswa.logbook.update', $logbook->id) }}" method="POST" enctype="multipart/form-data">
         @csrf @method('PUT')
         <div class="row g-3">
@@ -36,10 +47,23 @@
                 <label class="form-label">Solusi</label>
                 <textarea name="solusi" class="form-control" rows="2">{{ old('solusi', $logbook->solusi) }}</textarea>
             </div>
-            <div class="col-12">
+            <div class="col-md-6">
                 <label class="form-label">Ganti Foto Bukti</label>
                 <input type="file" name="bukti_foto" class="form-control" accept="image/*">
                 <div class="small text-muted mt-1">Kosongkan jika tidak ingin mengganti foto.</div>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Lampiran PDF</label>
+                <input type="file" name="lampiran_pdf" class="form-control @error('lampiran_pdf') is-invalid @enderror" accept=".pdf,application/pdf">
+                <div class="small text-muted mt-1">Lampiran bukti kegiatan (opsional, PDF maksimal 10 MB). Kosongkan jika tidak ingin mengganti lampiran.</div>
+                @error('lampiran_pdf')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                @if($logbook->lampiran_pdf)
+                    <div class="mt-2">
+                        <a href="{{ route('logbook.lampiran.preview', [$logbook->id, 'v' => optional($logbook->updated_at)->timestamp]) }}" target="_blank" class="btn btn-sm btn-outline-primary">Lihat Lampiran PDF</a>
+                    </div>
+                @else
+                    <div class="small text-muted mt-2">Tidak ada lampiran</div>
+                @endif
             </div>
         </div>
         <div class="mt-3">

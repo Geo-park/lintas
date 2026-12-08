@@ -18,16 +18,6 @@
         </div>
         <a href="{{ route('mahasiswa.dashboard') }}" class="btn btn-sm btn-outline-secondary">Kembali</a>
     </div>
-    @if($deadline)
-        <div class="rounded-3 border px-3 py-2 mb-3 small" style="background:#f4efff;border-color:#ded2ff!important;color:#3b2678;">
-            Deadline pengumpulan: <strong>{{ \Illuminate\Support\Carbon::parse($deadline)->locale('id')->translatedFormat('d F Y \p\u\k\u\l H.i') }}</strong>
-            @if($melewatiDeadline && !$laporan)
-                <span class="badge bg-danger student-badge ms-2">Terlambat</span>
-            @elseif($laporan?->status === 'terlambat')
-                <span class="badge bg-danger student-badge ms-2">Terlambat</span>
-            @endif
-        </div>
-    @endif
     <form action="{{ $laporan ? route('mahasiswa.laporan-kukerta.update', $laporan) : route('mahasiswa.laporan-kukerta.store') }}" method="POST" enctype="multipart/form-data">
         @csrf
         @if($laporan)
@@ -83,9 +73,6 @@
                 <div class="text-muted small">Status</div>
                 <div>
                     <span class="badge bg-success student-badge">Terkirim</span>
-                    @if($laporan->status === 'terlambat')
-                        <span class="badge bg-danger student-badge ms-1">Terlambat</span>
-                    @endif
                 </div>
             </div>
             <div class="col-12"><div class="text-muted small">Target/Sasaran</div><div>{{ $laporan->target_kukerta }}</div></div>

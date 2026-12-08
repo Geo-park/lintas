@@ -25,7 +25,7 @@
                 <td>{{ $i + 1 }}</td>
                 <td>{{ $p->mahasiswa->nama_lengkap ?? '-' }}</td>
                 <td>
-                    {{ $p->jenis_pengajuan === 'surat_keterangan' ? 'SK Magang' : 'Surat Pengantar/Rekomendasi' }}
+                    {{ $p->jenis_pengajuan === 'surat_keterangan' ? 'SK Magang' : 'Surat Pengantar Magang' }}
                     @if($p->jenis_pengajuan === 'surat_keterangan')
                         <div class="small text-muted">Surat Keterangan: {{ ucwords(str_replace('_', ' ', $p->status_surat_keterangan ?? 'belum_ada')) }}</div>
                     @endif

@@ -11,6 +11,10 @@ class KelayakanSeminarCatatanHistory extends Model
         'user_id',
         'role_pemberi',
         'nama_pemberi',
+        'document_key',
+        'file_path',
+        'file_original_name',
+        'produk_magang_link',
         'status_tindakan',
         'catatan',
     ];

@@ -4,18 +4,18 @@
 
 @section('content')
 <style>
-    .assessment-page { font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 14px; }
-    .assessment-section { border: 1px solid #e7ddff; border-radius: 14px; padding: 18px; background: #fff; }
-    .assessment-section-title { font-size: 18px; font-weight: 700; color: #2f235f; margin-bottom: 4px; }
-    .assessment-info { background: #f6f1ff; border: 1px solid #e2d6ff; border-radius: 14px; padding: 14px 16px; }
+    .assessment-page { font-size: 14px; }
+    .assessment-section { border: 1px solid #DDD5C8; border-radius: 14px; padding: 18px; background: #FFFAF2; }
+    .assessment-section-title { font-size: 18px; font-weight: 700; color: #244568; margin-bottom: 4px; }
+    .assessment-info { background: #F3EDE2; border: 1px solid #DDD5C8; border-radius: 14px; padding: 14px 16px; }
     .assessment-table th, .assessment-table td { vertical-align: top; font-size: 13.5px; white-space: normal; }
-    .assessment-table th { font-weight: 700; color: #4b3a78; }
+    .assessment-table th { font-weight: 700; color: #244568; }
     .assessment-badge { font-size: 12px; padding: .38rem .55rem; border-radius: 999px; }
 </style>
 @if(session('error'))<div class="alert alert-danger">{{ session('error') }}</div>@endif
 @if($errors->any())
 <div class="alert alert-danger">
-    <strong>Penilaian belum bisa disimpan.</strong>
+    <strong>Nilai belum berhasil disimpan. Periksa kembali input nilai.</strong>
     <ul class="mb-0 mt-2">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
 </div>
 @endif

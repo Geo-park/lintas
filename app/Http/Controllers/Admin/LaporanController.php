@@ -1,7 +1,9 @@
 <?php
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Concerns\HandlesSecurePublicFiles;
 use App\Http\Controllers\Controller;
+use App\Models\LaporanKukerta;
 use App\Models\PengajuanMagang;
 use App\Models\Mitra;
 use App\Models\Periode;
@@ -11,11 +13,16 @@ use Illuminate\Support\Str;
 
 class LaporanController extends Controller
 {
+    use HandlesSecurePublicFiles;
+
     private array $magangStatuses = ['berjalan', 'selesai'];
 
     public function index(Request $request)
     {
         $monitoringRows = $this->monitoringQuery($request)
+            ->latest('updated_at')
+            ->get();
+        $laporanKukertas = LaporanKukerta::with(['mahasiswa', 'pengajuan.mitra'])
             ->latest('updated_at')
             ->get();
 
@@ -87,7 +94,20 @@ class LaporanController extends Controller
             'prodis',
             'mitras',
             'kotaOptions'
+            , 'laporanKukertas'
         ));
+    }
+
+    public function kukertaFile(LaporanKukerta $laporan, string $type, ?int $index = null)
+    {
+        $path = match ($type) {
+            'laporan' => $laporan->laporan_kukerta,
+            'foto' => ($laporan->foto_dokumentasi_kukerta[$index] ?? null),
+            'output' => $laporan->output_kukerta_file,
+            default => ($laporan->dokumentasi_kukerta[$index] ?? null),
+        };
+
+        return $this->publicInlineResponse($path, basename($this->normalizePublicPath($path) ?: $path));
     }
 
     public function export(Request $request)

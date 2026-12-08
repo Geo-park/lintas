@@ -4,7 +4,7 @@
 
 @section('content')
 @php($angkatanKhusus = auth()->user()->mahasiswaProfile?->isAngkatanKhususSkKolektif() ?? false)
-@if(!empty($eligibility) && !$eligibility['allowed'])
+@if($jenisPengajuan && !empty($eligibility) && !$eligibility['allowed'])
 <div class="card p-4">
     <div class="alert alert-danger mb-0">
         <h6 class="mb-2">Syarat Pengajuan Tidak Terpenuhi</h6>
@@ -20,13 +20,13 @@
 <div class="row g-4">
     <div class="col-md-4">
         <div class="card p-4 h-100">
-            <h6 class="fw-bold mb-2">Surat Pengantar/Rekomendasi Magang</h6>
+            <h6 class="fw-bold mb-2">Surat Pengantar Magang</h6>
             @if($angkatanKhusus)
                 <p class="text-muted small">Pengajuan Surat Pengantar Magang sedang dinonaktifkan untuk angkatan 2023 karena alur menggunakan SK Magang kolektif dari admin.</p>
                 <button type="button" class="btn btn-secondary mt-auto" disabled>Dinonaktifkan</button>
             @else
-                <p class="text-muted small">Untuk meminta surat dari fakultas sebelum dikirim ke instansi.</p>
-                <a href="{{ route('mahasiswa.pengajuan.create', ['jenis' => 'surat_pengantar']) }}" class="btn btn-primary mt-auto">Pilih</a>
+                <p class="text-muted small">Ajukan surat pengantar magang ke Kaprodi dan pantau proses penerbitannya untuk instansi tujuan.</p>
+                <a href="{{ route('mahasiswa.surat-permohonan.create') }}" class="btn btn-primary mt-auto">Pilih</a>
             @endif
         </div>
     </div>
@@ -38,14 +38,14 @@
                 <button type="button" class="btn btn-secondary mt-auto" disabled>Dinonaktifkan</button>
             @else
                 <p class="text-muted small">Untuk mengupload bukti diterima instansi, proposal, dan meminta dokumen SK Magang.</p>
-                <a href="{{ route('mahasiswa.pengajuan.create', ['jenis' => 'surat_keterangan']) }}" class="btn btn-primary mt-auto">Pilih</a>
+                <a href="{{ route('mahasiswa.pengajuan.sk.create') }}" class="btn btn-primary mt-auto">Pilih</a>
             @endif
         </div>
     </div>
     <div class="col-md-4">
         <div class="card p-4 h-100">
             <h6 class="fw-bold mb-2">Seminar Magang</h6>
-            <p class="text-muted small">Untuk mengajukan seminar setelah syarat laporan dan logbook terpenuhi.</p>
+            <p class="text-muted small">Untuk mengajukan seminar setelah syarat laporan dan Diary Magang terpenuhi.</p>
             <a href="{{ route('mahasiswa.seminar.index') }}" class="btn btn-primary mt-auto">Buka Seminar</a>
         </div>
     </div>
@@ -63,8 +63,8 @@
 @elseif($jenisPengajuan === 'surat_keterangan')
 <div class="card p-4">
     <h6 class="student-card-title mb-3">Pengajuan SK Magang</h6>
-    @if($pengajuanDisetujui->isEmpty())
-        <div class="alert alert-warning mb-0">Belum ada Pengajuan Surat Pengantar/Rekomendasi Magang yang disetujui dan sudah terbit.</div>
+    @if($pengajuanDisetujui->isEmpty() && $suratTerbit->isEmpty())
+        <div class="alert alert-warning mb-0">Belum ada Pengajuan Surat Pengantar Magang yang disetujui dan sudah terbit.</div>
     @else
     <form action="{{ route('mahasiswa.pengajuan.store') }}" method="POST" enctype="multipart/form-data">
         @csrf
@@ -73,6 +73,11 @@
             <label class="form-label fw-semibold">Pengajuan Surat Pengantar yang Disetujui</label>
             <select name="pengajuan_awal_id" class="form-select" required>
                 <option value="">-- Pilih Pengajuan --</option>
+                @foreach($suratTerbit as $surat)
+                    <option value="surat:{{ $surat->id }}" @selected(old('pengajuan_awal_id') === 'surat:' . $surat->id)>
+                        {{ $surat->resolvedInstansiNama() }} - {{ $surat->tanggal_mulai?->format('d M Y') }} s/d {{ $surat->tanggal_selesai?->format('d M Y') }}
+                    </option>
+                @endforeach
                 @foreach($pengajuanDisetujui as $p)
                     <option value="{{ $p->id }}" @selected(old('pengajuan_awal_id') == $p->id)>
                         {{ $p->mitra->nama_instansi ?? $p->nama_instansi_manual ?? '-' }} - {{ $p->periode->nama_periode ?? '-' }} - {{ $p->tanggal_mulai }} s/d {{ $p->tanggal_selesai }}

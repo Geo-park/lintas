@@ -16,6 +16,7 @@ class Logbook extends Model
         'jam_mulai',
         'jam_selesai',
         'bukti_foto',
+        'lampiran_pdf',
         'status_validasi',
         'status_dosen',
         'catatan_dosen',

@@ -7,7 +7,7 @@ use Illuminate\Support\Carbon;
 class PengajuanMagang extends Model
 {
     protected $fillable = [
-        'mahasiswa_id', 'pengajuan_awal_id', 'jenis_pengajuan', 'periode_id', 'jenis_magang', 'jenis_mitra', 'mitra_id', 'pembimbing_lapangan_id',
+        'mahasiswa_id', 'pengajuan_awal_id', 'surat_persetujuan_id', 'jenis_pengajuan', 'periode_id', 'jenis_magang', 'jenis_mitra', 'mitra_id', 'pembimbing_lapangan_id',
         'nama_instansi_manual', 'alamat_instansi_manual', 'kota_instansi_manual',
         'posisi_magang', 'deskripsi_kegiatan', 'tanggal_mulai', 'tanggal_selesai',
         'durasi', 'status_pengajuan', 'status_surat_pengantar', 'status_surat_keterangan',
@@ -19,6 +19,7 @@ class PengajuanMagang extends Model
 
     public function mahasiswa() { return $this->belongsTo(MahasiswaProfile::class, 'mahasiswa_id'); }
     public function pengajuanAwal() { return $this->belongsTo(PengajuanMagang::class, 'pengajuan_awal_id'); }
+    public function suratPersetujuan() { return $this->belongsTo(SuratPersetujuan::class, 'surat_persetujuan_id'); }
     public function pengajuanTurunan() { return $this->hasMany(PengajuanMagang::class, 'pengajuan_awal_id'); }
     public function periode() { return $this->belongsTo(Periode::class); }
     public function mitra() { return $this->belongsTo(Mitra::class); }

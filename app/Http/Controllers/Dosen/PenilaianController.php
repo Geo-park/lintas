@@ -10,6 +10,7 @@ use App\Models\Penilaian;
 use App\Models\PengajuanMagang;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
 class PenilaianController extends Controller
@@ -50,63 +51,87 @@ class PenilaianController extends Controller
         }
 
         $request->validate($this->rules(), $this->validationMessages());
-        $existing = Penilaian::where('pengajuan_id', $pengajuanId)->first();
-        $filePenilaian = $existing?->file_penilaian_formal_dosen;
-        if ($request->hasFile('file_penilaian_formal')) {
-            if ($filePenilaian) $this->deletePublicFileIfExists($filePenilaian);
-            $filePenilaian = $request->file('file_penilaian_formal')->store('documents/penilaian/dosen', 'public');
-        }
 
-        $data = [
-            ...$this->stageOnePayload($request, 'dosen'),
-            'catatan_dosen' => $request->catatan_dosen,
-            'catatan' => $request->catatan_dosen,
-            'file_penilaian_formal_dosen' => $filePenilaian,
-        ];
+        try {
+            $existing = Penilaian::where('pengajuan_id', $pengajuanId)->first();
+            $filePenilaian = $existing?->file_penilaian_formal_dosen;
+            if ($request->hasFile('file_penilaian_formal')) {
+                if ($filePenilaian) $this->deletePublicFileIfExists($filePenilaian);
+                $filePenilaian = $request->file('file_penilaian_formal')->store('documents/penilaian/dosen', 'public');
+            }
 
-        if ($pengajuan->status_seminar === 'selesai') {
             $data = [
-                ...$data,
-                ...$this->seminarPayload($request, $existing, 'dosen'),
-                'nama_penguji' => $request->nama_penguji ?: $existing?->nama_penguji,
-                'catatan_seminar' => $request->catatan_seminar ?: $existing?->catatan_seminar,
+                ...$this->stageOnePayload($request, 'dosen'),
+                'catatan_dosen' => $request->catatan_dosen,
+                'catatan' => $request->catatan_dosen,
+                'file_penilaian_formal_dosen' => $filePenilaian,
             ];
-        }
 
-        $penilaian = Penilaian::updateOrCreate(
-            ['pengajuan_id' => $pengajuanId],
-            $data
-        );
+            if ($pengajuan->status_seminar === 'selesai') {
+                $data = [
+                    ...$data,
+                    ...$this->seminarPayload($request, $existing, 'dosen'),
+                    'nama_penguji' => $request->nama_penguji ?: $existing?->nama_penguji,
+                    'catatan_seminar' => $request->catatan_seminar ?: $existing?->catatan_seminar,
+                ];
+            }
 
-        $penilaian->calculateFinalScore();
-
-        if ($penilaian->nilai_akhir !== null && $pengajuan->status_pengajuan !== 'selesai') {
-            $pengajuan->update(['status_pengajuan' => 'selesai']);
-        }
-
-        if ($pengajuan->mahasiswa?->user) {
-            Notifikasi::create([
-                'user_id' => $pengajuan->mahasiswa->user->id,
-                'judul' => 'Nilai Dosen Pembimbing Tersimpan',
-                'pesan' => 'Nilai dari dosen pembimbing telah diperbarui. Nilai akhir tampil setelah nilai pembimbing lapangan juga lengkap.',
-                'status' => 'belum',
-                'target_url' => route('mahasiswa.penilaian.show', $pengajuan->id),
-            ]);
-        }
-
-        if ($filePenilaian) {
-            Dokumen::updateOrCreate(
-                ['pengajuan_id' => $pengajuan->id, 'jenis_dokumen' => 'file_penilaian_formal_dosen'],
-                [
-                    'file_path' => $filePenilaian,
-                    'tanggal_upload' => now()->toDateString(),
-                    'status_verifikasi' => 'valid',
-                    'catatan' => 'File penilaian formal dosen pembimbing',
-                ]
+            $penilaian = Penilaian::updateOrCreate(
+                ['pengajuan_id' => $pengajuanId],
+                $data
             );
-        }
 
-        return redirect()->route('dosen.penilaian.index')->with('success', 'Nilai dosen pembimbing berhasil disimpan.');
+            $penilaian->calculateFinalScore();
+
+            if ($penilaian->nilai_akhir !== null && $pengajuan->status_pengajuan !== 'selesai') {
+                $pengajuan->update(['status_pengajuan' => 'selesai']);
+            }
+
+            if ($pengajuan->mahasiswa?->user) {
+                Notifikasi::create([
+                    'user_id' => $pengajuan->mahasiswa->user->id,
+                    'judul' => 'Nilai Dosen Pembimbing Tersimpan',
+                    'pesan' => 'Dosen Pembimbing telah menyimpan nilai Anda.',
+                    'status' => 'belum',
+                    'target_url' => route('mahasiswa.penilaian.show', $pengajuan->id),
+                ]);
+            }
+
+            Notifikasi::create([
+                'user_id' => auth()->id(),
+                'judul' => 'Nilai Berhasil Disimpan',
+                'pesan' => 'Nilai untuk ' . ($pengajuan->mahasiswa?->nama_lengkap ?? 'Mahasiswa') . ' berhasil disimpan.',
+                'status' => 'belum',
+                'target_url' => route('dosen.penilaian.create', $pengajuan->id),
+            ]);
+
+            if ($filePenilaian) {
+                Dokumen::updateOrCreate(
+                    ['pengajuan_id' => $pengajuan->id, 'jenis_dokumen' => 'file_penilaian_formal_dosen'],
+                    [
+                        'file_path' => $filePenilaian,
+                        'tanggal_upload' => now()->toDateString(),
+                        'status_verifikasi' => 'valid',
+                        'catatan' => 'File penilaian formal dosen pembimbing',
+                    ]
+                );
+            }
+
+            return redirect()->route('dosen.penilaian.index')->with('success', 'Nilai berhasil disimpan.');
+        } catch (\Throwable $e) {
+            Log::error('Gagal menyimpan nilai dosen pembimbing', [
+                'user_id' => auth()->id(),
+                'pengajuan_id' => $pengajuanId,
+                'mahasiswa_id' => $pengajuan->mahasiswa_id,
+                'role_penilai' => 'dosen',
+                'message' => $e->getMessage(),
+            ]);
+
+            return redirect()
+                ->route('dosen.penilaian.create', $pengajuanId)
+                ->withInput()
+                ->with('error', 'Terjadi kendala saat menyimpan nilai. Silakan coba kembali atau hubungi admin.');
+        }
     }
 
     public function file($pengajuanId)

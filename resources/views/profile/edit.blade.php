@@ -9,7 +9,7 @@
         @csrf
         @method('PUT')
         <div class="row g-3">
-            <div class="col-12"><div class="fw-bold mb-1" style="color:#2d1b69;">Data Akun</div></div>
+            <div class="col-12"><div class="fw-bold mb-1" style="color:#244568;">Data Akun</div></div>
             <div class="col-md-6"><label class="form-label fw-semibold">Nama Akun</label><input type="text" name="name" class="form-control" value="{{ old('name', $user->name) }}" required></div>
             <div class="col-md-6">
                 <label class="form-label fw-semibold">Email Akun</label>
@@ -19,7 +19,7 @@
 
             @if($user->role === 'mahasiswa' && $user->mahasiswaProfile)
                 @php($m = $user->mahasiswaProfile)
-                <div class="col-12"><hr class="my-1"><div class="fw-bold mb-1" style="color:#2d1b69;">Data Mahasiswa</div></div>
+                <div class="col-12"><hr class="my-1"><div class="fw-bold mb-1" style="color:#244568;">Data Mahasiswa</div></div>
                 <div class="col-md-4"><label class="form-label fw-semibold">Kelas</label><select name="kelas_id" class="form-select"><option value="">-</option>@foreach($kelasOptions as $k)<option value="{{ $k->id }}" @selected(old('kelas_id', $m->kelas_id) == $k->id)>{{ $k->nama_kelas }}</option>@endforeach</select></div>
                 <div class="col-md-4"><label class="form-label fw-semibold">Jenis Kelamin</label><select name="jenis_kelamin" class="form-select"><option value="">-</option><option value="Laki-laki" @selected(old('jenis_kelamin', $m->jenis_kelamin) === 'Laki-laki')>Laki-laki</option><option value="Perempuan" @selected(old('jenis_kelamin', $m->jenis_kelamin) === 'Perempuan')>Perempuan</option></select></div>
                 <div class="col-md-4"><label class="form-label fw-semibold">Nomor HP</label><input type="text" name="no_hp" class="form-control" value="{{ old('no_hp', $m->no_hp) }}"></div>
@@ -54,12 +54,12 @@
             @endif
             <div class="col-12"><hr class="my-2"></div>
             <div class="col-12">
-                <div class="fw-bold mb-2" style="color:#2d1b69;">Ubah Password</div>
+                <div class="fw-bold mb-2" style="color:#244568;">Ubah Password</div>
                 <div class="text-muted small mb-2">Kosongkan bagian ini jika tidak ingin mengubah password.</div>
             </div>
             <div class="col-md-4">
                 <label class="form-label fw-semibold">Password Lama</label>
-                <input type="password" name="current_password" class="form-control" autocomplete="current-password">
+                <input id="keamanan-akun" type="password" name="current_password" class="form-control" autocomplete="current-password">
                 @error('current_password')<div class="text-danger small">{{ $message }}</div>@enderror
             </div>
             <div class="col-md-4">

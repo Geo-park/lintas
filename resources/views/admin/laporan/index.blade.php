@@ -1,16 +1,16 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 @section('title', 'Laporan')
 @section('page-title', 'Laporan & Monitoring')
 
 @section('content')
 <style>
     .monitor-dashboard {
-        --monitor-accent: #7c3aed;
-        --monitor-accent-rgb: 124, 58, 237;
-        --monitor-soft: #f3e8ff;
-        --monitor-map-land: #e9d5ff;
-        --monitor-map-land-soft: #f5f0ff;
-        --monitor-map-stroke: #c4b5fd;
+        --monitor-accent: #315A86;
+        --monitor-accent-rgb: 49, 90, 134;
+        --monitor-soft: #FFF2C9;
+        --monitor-map-land: #EDE6D8;
+        --monitor-map-land-soft: #F3EDE2;
+        --monitor-map-stroke: #DDD5C8;
     }
     .monitor-dashboard .monitor-summary-icon {
         width: 44px;
@@ -27,9 +27,9 @@
     .monitor-map {
         position: relative;
         min-height: 360px;
-        border: 1px solid #e5e7eb;
+        border: 1px solid #DDD5C8;
         border-radius: 8px;
-        background: linear-gradient(135deg, #fbf7ff 0%, #f4ecff 100%);
+        background: linear-gradient(135deg, #F3EDE2 0%, #FFFAF2 100%);
         overflow: hidden;
     }
     .indonesia-map-svg {
@@ -72,12 +72,12 @@
         transform: translate(10px, -28px);
         white-space: nowrap;
         font-size: 12px;
-        color: #334155;
-        background: rgba(255,255,255,.94);
-        border: 1px solid #e5e7eb;
+        color: #252D38;
+        background: #FFFAF2;
+        border: 1px solid #DDD5C8;
         border-radius: 6px;
         padding: 4px 7px;
-        box-shadow: 0 4px 12px rgba(15, 23, 42, .06);
+        box-shadow: 0 4px 12px rgba(37, 45, 56, .08);
         z-index: 5;
     }
     .map-legend {
@@ -85,11 +85,12 @@
         right: 14px;
         bottom: 14px;
         z-index: 6;
-        background: rgba(255,255,255,.94);
-        border: 1px solid #e5e7eb;
+        background: #FFFAF2;
+        border: 1px solid #DDD5C8;
         border-radius: 8px;
         padding: 10px 12px;
         font-size: 12px;
+        color: #252D38;
     }
     .legend-dot {
         display: inline-block;
@@ -408,6 +409,75 @@
                 </tr>
                 @empty
                 <tr><td colspan="10" class="text-center text-muted py-4">Belum ada data mahasiswa magang berjalan atau selesai.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card p-4 mt-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h6 class="fw-bold mb-1">Laporan KUKERTA Mahasiswa</h6>
+            <div class="text-muted small">File dibuka melalui route admin yang aman, bukan link storage langsung.</div>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Mahasiswa</th>
+                    <th>Instansi/Mitra</th>
+                    <th>Lokasi</th>
+                    <th>Target/Sasaran</th>
+                    <th>Dokumentasi</th>
+                    <th>File</th>
+                    <th>Submit/Update</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($laporanKukertas as $laporan)
+                    <tr>
+                        <td>
+                            <strong>{{ $laporan->mahasiswa->nama_lengkap ?? '-' }}</strong>
+                            <div class="small text-muted">{{ $laporan->mahasiswa->nim ?? '-' }}</div>
+                        </td>
+                        <td>{{ $laporan->pengajuan->mitra->nama_instansi ?? $laporan->pengajuan->nama_instansi_manual ?? '-' }}</td>
+                        <td class="text-break">{{ $laporan->lokasi_kukerta ?: '-' }}</td>
+                        <td class="text-break">{{ \Illuminate\Support\Str::limit($laporan->target_kukerta ?: '-', 120) }}</td>
+                        <td>
+                            <div class="d-flex flex-wrap gap-1">
+                                @foreach($laporan->foto_dokumentasi_kukerta ?? [] as $i => $foto)
+                                    <a href="{{ route('admin.laporan.kukerta.file', [$laporan->id, 'foto', $i]) }}" target="_blank" class="btn btn-sm btn-outline-secondary">Foto {{ $i + 1 }}</a>
+                                @endforeach
+                                @if(empty($laporan->foto_dokumentasi_kukerta))
+                                    <span class="text-muted small">Belum tersedia</span>
+                                @endif
+                            </div>
+                        </td>
+                        <td>
+                            <div class="d-flex flex-wrap gap-1">
+                                @if($laporan->laporan_kukerta)
+                                    <a href="{{ route('admin.laporan.kukerta.file', [$laporan->id, 'laporan']) }}" target="_blank" class="btn btn-sm btn-outline-primary">Laporan KUKERTA</a>
+                                @endif
+                                @if($laporan->output_kukerta_file)
+                                    <a href="{{ route('admin.laporan.kukerta.file', [$laporan->id, 'output']) }}" target="_blank" class="btn btn-sm btn-outline-secondary">Output File</a>
+                                @endif
+                                @if($laporan->output_kukerta_link)
+                                    <a href="{{ $laporan->output_kukerta_link }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary">Output Link</a>
+                                @endif
+                                @if(!$laporan->laporan_kukerta && !$laporan->output_kukerta_file && !$laporan->output_kukerta_link)
+                                    <span class="text-muted small">Belum tersedia</span>
+                                @endif
+                            </div>
+                        </td>
+                        <td>
+                            <div class="small">Dibuat: {{ optional($laporan->created_at)->timezone(config('app.timezone'))->format('d/m/Y H:i') }}</div>
+                            <div class="small text-muted">Update: {{ optional($laporan->updated_at)->timezone(config('app.timezone'))->format('d/m/Y H:i') }}</div>
+                        </td>
+                    </tr>
+                @empty
+                    <tr><td colspan="7" class="text-center text-muted py-4">Belum ada Laporan KUKERTA.</td></tr>
                 @endforelse
             </tbody>
         </table>

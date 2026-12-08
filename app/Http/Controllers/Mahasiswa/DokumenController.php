@@ -16,6 +16,10 @@ class DokumenController extends Controller
     public function index($pengajuanId)
     {
         $pengajuan = $this->findOwnedPengajuan($pengajuanId);
+        $pengajuan->loadMissing([
+            'kelayakanSeminar.documentValidations',
+            'kelayakanSeminar.catatanHistories',
+        ]);
         $dokumens  = Dokumen::where('pengajuan_id', $pengajuanId)->latest()->get();
         return view('mahasiswa.dokumen.index', compact('pengajuan', 'dokumens'));
     }
@@ -115,7 +119,7 @@ class DokumenController extends Controller
     private function findOwnedDokumen($dokumenId): Dokumen
     {
         return Dokumen::whereHas('pengajuan', fn($q) => $q->where('mahasiswa_id', auth()->user()->mahasiswaProfile?->id))
-            ->with('pengajuan.mahasiswa')
+            ->with(['pengajuan.mahasiswa', 'pengajuan.kelayakanSeminar'])
             ->findOrFail($dokumenId);
     }
 
@@ -139,6 +143,11 @@ class DokumenController extends Controller
     }
     private function downloadName(Dokumen $dokumen): string
     {
+        $originalName = $this->kelayakanOriginalName($dokumen);
+        if ($originalName) {
+            return $originalName;
+        }
+
         $labels = [
             'surat_pengantar' => 'Surat Pengantar Magang',
             'surat_keterangan_magang' => 'Surat Keterangan Magang',
@@ -157,6 +166,18 @@ class DokumenController extends Controller
         $extension = pathinfo($dokumen->file_path, PATHINFO_EXTENSION) ?: 'pdf';
 
         return $this->safeFilename($label . ' ' . $nama) . '.' . $extension;
+    }
+
+    private function kelayakanOriginalName(Dokumen $dokumen): ?string
+    {
+        $kelayakan = $dokumen->pengajuan?->kelayakanSeminar;
+
+        return match ($dokumen->jenis_dokumen) {
+            'laporan_hasil_magang' => $kelayakan?->laporan_hasil_magang_original_name,
+            'draft_jurnal' => $kelayakan?->draft_jurnal_original_name,
+            'produk_magang' => $kelayakan?->produk_magang_original_name,
+            default => null,
+        };
     }
 
     private function safeFilename(string $name): string

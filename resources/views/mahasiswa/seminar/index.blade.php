@@ -28,6 +28,37 @@
 
 <div class="card p-4">
     <h6 class="student-card-title mb-3">Kelayakan dan Pengajuan Seminar</h6>
+    @php
+        $jadwalPengajuan = $pengajuans instanceof \Illuminate\Pagination\AbstractPaginator
+            ? $pengajuans->getCollection()->first()
+            : $pengajuans->first();
+        $jadwalKelayakan = $jadwalPengajuan?->kelayakanSeminar;
+        $jadwalAktif = $jadwalPengajuan && (!($jadwalKelayakan?->wajibUploadUlang()) || $jadwalKelayakan->hasActiveSeminarSubmissionAfterReupload());
+        $jadwalStatus = $jadwalPengajuan ? ucwords(str_replace('_', ' ', $jadwalPengajuan->status_seminar ?? 'belum')) : 'Belum';
+    @endphp
+    <div class="row g-3 mb-4">
+        <div class="col-12">
+            <div class="border rounded-3 p-3 p-md-4 bg-light">
+                <div class="fw-semibold mb-3">Jadwal Seminar Hasil Magang</div>
+                @if($jadwalAktif && $jadwalPengajuan?->seminar_tanggal)
+                    <div class="row g-3 small">
+                        <div class="col-md-3"><span class="text-muted">Tanggal:</span> {{ $jadwalPengajuan->seminar_tanggal }}</div>
+                        <div class="col-md-3"><span class="text-muted">Jam:</span> {{ $jadwalPengajuan->seminar_jam ? substr($jadwalPengajuan->seminar_jam, 0, 5) : '-' }}</div>
+                        <div class="col-md-3 text-break"><span class="text-muted">Tempat/Link:</span> {{ $jadwalPengajuan->seminar_ruangan ?: '-' }}</div>
+                        <div class="col-md-3"><span class="text-muted">Status:</span> {{ $jadwalStatus }}</div>
+                    </div>
+                    @if($jadwalPengajuan->catatan_admin)
+                        <div class="mt-3 pt-3 border-top small">
+                            <div class="text-muted mb-1">Catatan Admin:</div>
+                            <div class="text-break">{{ $jadwalPengajuan->catatan_admin }}</div>
+                        </div>
+                    @endif
+                @else
+                    <div class="small text-muted">Belum ada jadwal seminar hasil magang.</div>
+                @endif
+            </div>
+        </div>
+    </div>
     <div class="table-responsive">
         <table class="table table-hover student-table">
             <thead class="table-light">
@@ -44,13 +75,13 @@
                     $kelayakan = $pengajuan->kelayakanSeminar;
                     $check = $eligibility[$pengajuan->id] ?? ['allowed' => false, 'reasons' => []];
                     $badge = ['menunggu_jadwal'=>'warning','terjadwal'=>'success','selesai'=>'success','ditunda'=>'warning','dibatalkan'=>'danger','belum'=>'secondary'];
-                    $approvalBadge = ['menunggu'=>'warning','disetujui'=>'success','revisi'=>'danger','ditolak'=>'danger'];
-                    $kelayakanBadge = ['menunggu_persetujuan'=>'warning','siap_dijadwalkan'=>'success','disetujui'=>'success','revisi'=>'danger','ditolak'=>'danger'];
-                    $deadlineLabel = $kelayakan?->deadlineApprovalLabel() ?: $pengajuan->mahasiswa?->deadlineLaporanMagangLabel();
-                    $terlambat = $kelayakan?->melewatiDeadline() ?? false;
+                    $approvalBadge = ['menunggu'=>'warning','disetujui'=>'success','revisi'=>'danger'];
+                    $kelayakanBadge = ['Belum Lengkap'=>'secondary','Menunggu Validasi Dokumen'=>'warning','Siap Ajukan Seminar'=>'success','Perlu Revisi Dokumen'=>'danger','Seminar Sudah Diajukan'=>'success'];
                     $statusSeminar = $pengajuan->status_seminar ?? 'belum';
-                    $statusSeminarLabel = ucwords(str_replace('_', ' ', $statusSeminar));
-                    $sudahTerjadwal = in_array($statusSeminar, ['terjadwal', 'selesai'], true) || filled($pengajuan->seminar_tanggal);
+                    $isReuploadRequired = $kelayakan?->wajibUploadUlang();
+                    $hasActiveSeminar = $kelayakan?->hasActiveSeminarSubmissionAfterReupload() ?? !in_array($statusSeminar, ['belum', 'dibatalkan'], true);
+                    $statusSeminarLabel = $isReuploadRequired && ! $hasActiveSeminar ? 'Menunggu Kelengkapan Dokumen' : ucwords(str_replace('_', ' ', $statusSeminar));
+                    $sudahTerjadwal = ! $isReuploadRequired && (in_array($statusSeminar, ['terjadwal', 'selesai'], true) || filled($pengajuan->seminar_tanggal));
                 @endphp
                 <tr>
                     <td class="align-top">
@@ -59,29 +90,14 @@
                         <div class="small">Pembimbing Lapangan: {{ $pengajuan->pembimbingLapangan->nama ?? $pengajuan->pic_nama ?? '-' }}</div>
                     </td>
                     <td class="align-top">
-                        @if($deadlineLabel)
-                            <div class="rounded-3 border px-3 py-2 mb-2 small" style="background:#f4efff;border-color:#ded2ff!important;color:#3b2678;">Deadline pengumpulan: <strong>{{ $deadlineLabel }}</strong> @if($terlambat)<span class="badge bg-danger student-badge ms-1">Terlambat</span>@endif</div>
-                        @endif
                         @if($kelayakan)
-                            @php $statusKelayakan = $kelayakan->status ?: 'menunggu_persetujuan'; @endphp
-                            <div class="mb-1">Status Kelayakan: <span class="badge bg-{{ $kelayakanBadge[$statusKelayakan] ?? 'secondary' }} student-badge">{{ ucwords(str_replace('_', ' ', $statusKelayakan)) }}</span></div>
-                            <div class="mb-1">Tanggal Pengiriman: <span class="small text-muted">{{ optional($kelayakan->updated_at)->format('d/m/Y H:i') }}</span></div>
-                            <div class="mb-1">Dosen Pembimbing: <span class="badge bg-{{ $approvalBadge[$kelayakan->status_persetujuan_dosen] ?? 'secondary' }} student-badge">{{ ucwords(str_replace('_', ' ', $kelayakan->status_persetujuan_dosen)) }}</span></div>
-                            <div class="mb-1">Pembimbing Lapangan: <span class="badge bg-{{ $approvalBadge[$kelayakan->status_persetujuan_pembimbing] ?? 'secondary' }} student-badge">{{ ucwords(str_replace('_', ' ', $kelayakan->status_persetujuan_pembimbing)) }}</span></div>
-                            @if($kelayakan->catatan_dosen)<div class="small text-danger">Catatan Dosen Pembimbing: {{ $kelayakan->catatan_dosen }}</div>@endif
-                            @if($kelayakan->catatan_pembimbing)<div class="small text-danger">Catatan Pembimbing Lapangan: {{ $kelayakan->catatan_pembimbing }}</div>@endif
-                            @if($kelayakan->catatanHistories->isNotEmpty())
-                                <div class="mt-2">
-                                    <div class="small fw-semibold">Riwayat Catatan:</div>
-                                    @foreach($kelayakan->catatanHistories as $history)
-                                        <div class="small border rounded-3 p-2 mt-1">
-                                            <div class="fw-semibold">{{ $history->role_pemberi }} <span class="text-muted fw-normal">{{ optional($history->created_at)->format('d/m/Y H:i') }}</span></div>
-                                            <div>Status: {{ ucwords(str_replace('_', ' ', $history->status_tindakan)) }}</div>
-                                            <div>Catatan: {{ $history->catatan ?: '-' }}</div>
-                                        </div>
-                                    @endforeach
-                                </div>
-                            @endif
+                            @php
+                                $statusKelayakan = $kelayakan->statusRingkas();
+                            @endphp
+                            <div class="mb-1">Status Kelayakan: <span class="badge bg-{{ $kelayakanBadge[$statusKelayakan] ?? 'secondary' }} student-badge">{{ $statusKelayakan }}</span></div>
+                            @unless($isReuploadRequired && ! $kelayakan->dokumenWajibTersedia())
+                                <div class="mb-1">Tanggal Pengiriman: <span class="small text-muted">{{ optional($kelayakan->updated_at)->timezone(config('app.timezone'))->format('d/m/Y H:i') }}</span></div>
+                            @endunless
                         @else
                             <span class="text-muted">Belum dikirim</span>
                         @endif
@@ -89,36 +105,21 @@
                     <td class="align-top">
                         <span class="badge bg-{{ $badge[$statusSeminar] ?? 'secondary' }} student-badge">{{ $statusSeminarLabel }}</span>
                         @if($pengajuan->judul_laporan)<div class="small">{{ $pengajuan->judul_laporan }}</div>@endif
-                        @if($pengajuan->seminar_tanggal)
-                            <div class="small text-muted mt-1">Jadwal tersedia</div>
-                        @endif
                     </td>
                     <td class="align-top">
                         <div class="student-action-buttons">
-                        @if($sudahTerjadwal)
-                            <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#jadwal-info-{{ $pengajuan->id }}">Lihat Jadwal</button>
-                        @else
-                            <a href="{{ route('mahasiswa.seminar.kelayakan.create', $pengajuan->id) }}" class="btn btn-sm btn-outline-primary">Kelayakan</a>
-                            @if($check['allowed'])
-                                <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="collapse" data-bs-target="#seminar-form-{{ $pengajuan->id }}">Ajukan Seminar</button>
-                            @else
+                            <a href="{{ route('mahasiswa.seminar.kelayakan.create', $pengajuan->id) }}" class="btn btn-sm btn-outline-primary">Detail</a>
+                            @if(!$kelayakan && !$check['allowed'])
                                 <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#syarat-{{ $pengajuan->id }}">Lihat Syarat</button>
                             @endif
-                        @endif
                         @if($pengajuan->status_seminar === 'menunggu_jadwal')
-                            <form action="{{ route('mahasiswa.seminar.cancel', $pengajuan->id) }}" method="POST" onsubmit="return confirm('Batalkan pengajuan seminar ini?')">@csrf<button class="btn btn-sm btn-outline-danger">Batalkan</button></form>
+                            @unless($isReuploadRequired && ! $hasActiveSeminar)
+                                <form action="{{ route('mahasiswa.seminar.cancel', $pengajuan->id) }}" method="POST" onsubmit="return confirm('Batalkan pengajuan seminar ini?')">@csrf<button class="btn btn-sm btn-outline-danger">Batalkan</button></form>
+                            @endunless
                         @endif
                         </div>
                     </td>
                 </tr>
-                <tr class="collapse" id="jadwal-info-{{ $pengajuan->id }}"><td colspan="4">
-                    <div class="row g-3">
-                        <div class="col-md-3"><div class="text-muted small">Status Seminar</div><div><span class="badge bg-{{ $badge[$statusSeminar] ?? 'secondary' }} student-badge">{{ $statusSeminarLabel }}</span></div></div>
-                        <div class="col-md-3"><div class="text-muted small">Tanggal</div><div class="fw-semibold">{{ $pengajuan->seminar_tanggal ?? '-' }}</div></div>
-                        <div class="col-md-3"><div class="text-muted small">Jam</div><div class="fw-semibold">{{ $pengajuan->seminar_jam ?? '-' }}</div></div>
-                        <div class="col-md-3"><div class="text-muted small">Ruangan</div><div class="fw-semibold">{{ $pengajuan->seminar_ruangan ?? '-' }}</div></div>
-                    </div>
-                </td></tr>
                 <tr class="collapse" id="syarat-{{ $pengajuan->id }}"><td colspan="4"><div class="alert alert-warning mb-0"><strong>Belum bisa mengajukan seminar:</strong><ul class="mb-0">@foreach($check['reasons'] as $reason)<li>{{ $reason }}</li>@endforeach</ul></div></td></tr>
                 <tr class="collapse" id="seminar-form-{{ $pengajuan->id }}"><td colspan="4">
                     <form action="{{ route('mahasiswa.seminar.store') }}" method="POST" enctype="multipart/form-data" class="row g-3">

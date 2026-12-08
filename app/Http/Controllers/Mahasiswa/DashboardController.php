@@ -3,6 +3,7 @@ namespace App\Http\Controllers\Mahasiswa;
 
 use App\Http\Controllers\Controller;
 use App\Models\PengajuanMagang;
+use App\Models\SuratPersetujuan;
 
 class DashboardController extends Controller
 {
@@ -22,6 +23,18 @@ class DashboardController extends Controller
             ? $allPengajuans->reject(fn($p) => $p->isPenempatanKolektif())
             : $allPengajuans;
 
-        return view('mahasiswa.dashboard', compact('pengajuans', 'aktif', 'informasiMagang', 'mahasiswa'));
+        $suratPengantar = SuratPersetujuan::where('mahasiswa_id', $mahasiswaId)
+            ->where('jenis_surat', 'surat_pengantar')
+            ->with(['mitra', 'periode'])
+            ->latest()
+            ->get();
+        $suratTerakhir = $suratPengantar->first();
+        $riwayat = collect($pengajuans->all())->concat($suratPengantar)->sortByDesc('created_at');
+        $jumlahPending = $pengajuans->where('status_pengajuan', 'pending')->count()
+            + $suratPengantar->whereIn('status', ['menunggu_kaprodi', 'disetujui_kaprodi', 'dikirim_ke_arsip'])->count();
+
+        return view('mahasiswa.dashboard', compact(
+            'pengajuans', 'aktif', 'informasiMagang', 'mahasiswa', 'riwayat', 'jumlahPending', 'suratTerakhir'
+        ));
     }
 }

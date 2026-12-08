@@ -21,7 +21,7 @@ class LogbookBuktiController extends Controller
         $path = $this->normalizePublicPath($logbook->bukti_foto);
         abort_if(!$path || !Storage::disk('public')->exists($path), 404);
 
-        $filename = 'Bukti Logbook ' . ($logbook->pengajuan?->mahasiswa?->nama_lengkap ?? 'Mahasiswa') . '.' . (pathinfo($path, PATHINFO_EXTENSION) ?: 'jpg');
+        $filename = 'Bukti Diary Magang ' . ($logbook->pengajuan?->mahasiswa?->nama_lengkap ?? 'Mahasiswa') . '.' . (pathinfo($path, PATHINFO_EXTENSION) ?: 'jpg');
 
         return $this->inlineFile($path, $filename);
     }
@@ -33,25 +33,25 @@ class LogbookBuktiController extends Controller
             return false;
         }
 
-        if (in_array($user->role, ['admin', 'superadmin'], true)) {
+        if ($user->hasRoleAccess('admin') || $user->hasRoleAccess('superadmin')) {
             return true;
         }
 
-        if ($user->role === 'mahasiswa') {
+        if ($user->hasRoleAccess('mahasiswa')) {
             return $this->idsMatch($logbook->pengajuan->mahasiswa_id, $user->mahasiswaProfile?->id);
         }
 
-        if ($user->role === 'dosen') {
+        if ($user->hasRoleAccess('dosen')) {
             return Bimbingan::where('pengajuan_id', $logbook->pengajuan_id)
                 ->where('dosen_id', $user->dosen?->id)
                 ->exists();
         }
 
-        if ($user->role === 'pembimbing_lapangan') {
+        if ($user->hasRoleAccess('pembimbing_lapangan')) {
             return $this->idsMatch($logbook->pengajuan->pembimbing_lapangan_id, $user->pembimbingLapangan?->id);
         }
 
-        if ($user->role === 'mitra') {
+        if ($user->hasRoleAccess('mitra')) {
             return PengajuanMagang::whereKey($logbook->pengajuan_id)
                 ->whereHas('mitra.mitraUsers', fn($query) => $query->where('user_id', $user->id))
                 ->exists();

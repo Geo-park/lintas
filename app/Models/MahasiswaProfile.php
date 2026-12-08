@@ -19,6 +19,7 @@ class MahasiswaProfile extends Model
     public function kelasMaster() { return $this->belongsTo(Kelas::class, 'kelas_id'); }
     public function angkatanMaster() { return $this->belongsTo(Angkatan::class, 'angkatan_id'); }
     public function pengajuans() { return $this->hasMany(PengajuanMagang::class, 'mahasiswa_id'); }
+    public function suratPersetujuans() { return $this->hasMany(SuratPersetujuan::class, 'mahasiswa_id'); }
     public function absensis() { return $this->hasMany(AbsensiMagang::class, 'mahasiswa_id'); }
 
     public function profileComplete(): bool

@@ -18,7 +18,17 @@ class SeminarController extends Controller
     use HandlesSecurePublicFiles;
     public function index()
     {
-        $pengajuans = PengajuanMagang::with(['mahasiswa.user', 'mitra', 'periode', 'bimbingans.dosen.user', 'pembimbingLapangan.user', 'kelayakanSeminar', 'penilaian'])
+        $pengajuans = PengajuanMagang::with([
+            'mahasiswa.user',
+            'mitra',
+            'periode',
+            'bimbingans.dosen.user',
+            'pembimbingLapangan.user',
+            'kelayakanSeminar.documentValidations',
+            'kelayakanSeminar.catatanHistories.user',
+            'kelayakanSeminar.archives',
+            'penilaian',
+        ])
             ->where(function ($query) {
                 $query->whereIn('status_seminar', ['menunggu_jadwal', 'terjadwal', 'selesai', 'ditunda', 'dibatalkan'])
                     ->orWhereHas('kelayakanSeminar');
@@ -178,12 +188,14 @@ class SeminarController extends Controller
 
     public function file(KelayakanSeminar $kelayakan, string $type)
     {
-        $path = match ($type) {
-            'produk' => $kelayakan->produk_magang,
-            'jurnal' => $kelayakan->draft_jurnal,
-            default => $kelayakan->laporan_hasil_magang,
+        [$path, $filename] = match ($type) {
+            'produk' => [$kelayakan->produk_magang, $kelayakan->produk_magang_original_name],
+            'jurnal' => [$kelayakan->draft_jurnal, $kelayakan->draft_jurnal_original_name],
+            default => [$kelayakan->laporan_hasil_magang, $kelayakan->laporan_hasil_magang_original_name],
         };
-        return $this->publicInlineResponse($path, basename($this->normalizePublicPath($path) ?: $path));
+        $filename = $filename ?: basename($this->normalizePublicPath($path) ?: $path);
+
+        return $this->publicInlineResponse($path, $filename);
     }
 
     private function generateSuratSeminar(PengajuanMagang $pengajuan): void

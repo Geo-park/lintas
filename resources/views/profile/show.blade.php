@@ -79,10 +79,12 @@
 <div class="card p-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h6 class="fw-bold mb-0">Profile Saya</h6>
-        <a href="{{ route('profile.edit') }}" class="btn btn-primary btn-sm">Edit Profile</a>
+        @if($user->kaprodiProdi)
+            <a href="{{ route('kaprodi.profil.edit') }}" class="btn btn-primary btn-sm">Edit Profil Kaprodi</a>
+        @endif
     </div>
     @if($user->role === 'mahasiswa' && (!$user->mahasiswaProfile || !$user->mahasiswaProfile->profileComplete()))
-        <div class="alert alert-warning">Profile Anda belum lengkap. Silakan lengkapi profile terlebih dahulu sebelum mengajukan magang.</div>
+        <div class="alert alert-warning">Profil Anda belum lengkap. Hubungi admin untuk melengkapi data sebelum mengajukan magang.</div>
     @endif
     <div class="row">
         @foreach($items as $label => $value)

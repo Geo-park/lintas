@@ -2,7 +2,7 @@
 <html>
 <head>
     <meta charset="utf-8">
-    <title>Logbook Magang - {{ $pengajuan->mahasiswa->nama_lengkap ?? '' }}</title>
+    <title>Diary Magang - {{ $pengajuan->mahasiswa->nama_lengkap ?? '' }}</title>
     <style>
         body { font-family: DejaVu Sans, sans-serif; font-size: 12px; }
         .header { text-align: center; margin-bottom: 10px; }
@@ -14,7 +14,7 @@
 </head>
 <body>
     <div class="header">
-        <h3>Logbook Magang</h3>
+        <h3>Diary Magang</h3>
         <div class="muted">Periode: {{ $pengajuan->periode->nama_periode ?? '-' }} | Status: {{ $pengajuan->status_pengajuan }}</div>
     </div>
 
@@ -30,9 +30,9 @@
         <tr><td><strong>Periode Magang</strong></td><td>{{ $pengajuan->tanggal_mulai }} s/d {{ $pengajuan->tanggal_selesai }}</td></tr>
     </table>
 
-    <h4 style="margin-top:12px">Daftar Logbook</h4>
+    <h4 style="margin-top:12px">Daftar Diary Magang</h4>
     @if(count($missing))
-        <div class="warning">Logbook mingguan belum lengkap. Belum ada entri untuk minggu: {{ implode(', ', $missing) }}</div>
+        <div class="warning">Diary Magang mingguan belum lengkap. Belum ada entri untuk minggu: {{ implode(', ', $missing) }}</div>
     @endif
     <table style="margin-top:8px">
         <thead>
@@ -54,7 +54,7 @@
                 <td>{{ $l->catatan_dosen ?: 'Tidak ada' }}</td>
             </tr>
             @empty
-            <tr><td colspan="8" class="muted">Belum ada logbook</td></tr>
+            <tr><td colspan="8" class="muted">Belum ada Diary Magang</td></tr>
             @endforelse
         </tbody>
     </table>

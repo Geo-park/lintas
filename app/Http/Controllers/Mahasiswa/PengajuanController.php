@@ -3,6 +3,7 @@ namespace App\Http\Controllers\Mahasiswa;
 
 use App\Http\Controllers\Controller;
 use App\Models\PengajuanMagang;
+use App\Models\SuratPersetujuan;
 use App\Models\Mitra;
 use App\Models\Periode;
 use App\Models\StatusHistory;
@@ -11,6 +12,9 @@ use App\Models\User;
 use App\Models\Dokumen;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 class PengajuanController extends Controller
 {
@@ -22,13 +26,38 @@ class PengajuanController extends Controller
         if ($mahasiswa->isAngkatanKhususSkKolektif()) {
             $pengajuans = $pengajuans->reject(fn($pengajuan) => $pengajuan->isPenempatanKolektif());
         }
-        return view('mahasiswa.pengajuan.index', compact('pengajuans'));
+        $suratPengantar = SuratPersetujuan::where('mahasiswa_id', $mahasiswaId)
+            ->where('jenis_surat', 'surat_pengantar')
+            ->with('mitra')
+            ->get();
+        $daftarPengajuan = collect($pengajuans->all())
+            ->concat($suratPengantar)
+            ->sortByDesc('created_at')
+            ->values();
+
+        return view('mahasiswa.pengajuan.index', compact('daftarPengajuan'));
     }
 
     public function create()
     {
-        $mahasiswa  = auth()->user()->mahasiswaProfile;
-        $jenisPengajuan = request('jenis');
+        if (request('jenis') === 'surat_keterangan') {
+            return redirect()->route('mahasiswa.pengajuan.sk.create');
+        }
+
+        return $this->showCreateForm(request('jenis'));
+    }
+
+    public function createSk()
+    {
+        return $this->showCreateForm('surat_keterangan');
+    }
+
+    private function showCreateForm($jenisPengajuan)
+    {
+        $mahasiswa = auth()->user()->mahasiswaProfile;
+        if ($jenisPengajuan === 'surat_pengantar') {
+            return redirect()->route('mahasiswa.surat-permohonan.create');
+        }
         $mitrasBerMou = Mitra::where('jenis_mitra', 'ber_mou')->where('status_mitra_detail', 'aktif')->get();
         $mitrasNonMou = Mitra::where('jenis_mitra', 'non_mou')->where('status_mitra_detail', 'aktif')->get();
         $periodes = Periode::where('status', 'aktif')->get();
@@ -41,13 +70,18 @@ class PengajuanController extends Controller
             ->latest()
             ->get();
 
+        $suratTerbit = $jenisPengajuan === 'surat_keterangan'
+            ? $this->suratPengantarTerbit($mahasiswa?->id)->with(['mitra', 'periode'])->latest()->get()
+            : collect();
+
         return view('mahasiswa.pengajuan.create', compact(
             'mitrasBerMou',
             'mitrasNonMou',
             'periodes',
             'eligibility',
             'jenisPengajuan',
-            'pengajuanDisetujui'
+            'pengajuanDisetujui',
+            'suratTerbit'
         ));
     }
 
@@ -57,7 +91,9 @@ class PengajuanController extends Controller
             return $this->storeSuratKeterangan($request);
         }
 
-        return $this->storeSuratPengantar($request);
+        return redirect()->route('mahasiswa.surat-permohonan.create')
+            ->withInput()
+            ->with('info', 'Silakan ajukan Surat Pengantar Magang melalui formulir berikut untuk persetujuan Kaprodi.');
     }
 
     private function storeSuratPengantar(Request $request)
@@ -90,6 +126,16 @@ class PengajuanController extends Controller
             'tanggal_mulai'              => 'required|date',
             'tanggal_selesai'            => 'required|date|after:tanggal_mulai',
             'periode_id'                 => 'required|exists:periodes,id',
+        ], [
+            'mitra_id.required_if'             => 'Mitra magang wajib dipilih.',
+            'mitra_id.exists'                  => 'Mitra magang yang dipilih tidak valid.',
+            'jenis_mitra.required_if'          => 'Jenis mitra wajib dipilih.',
+            'nama_instansi_manual.required_if' => 'Nama instansi wajib diisi.',
+            'posisi_magang.required'           => 'Posisi magang wajib diisi.',
+            'tanggal_mulai.required'           => 'Tanggal mulai magang wajib diisi.',
+            'tanggal_selesai.required'         => 'Tanggal selesai magang wajib diisi.',
+            'tanggal_selesai.after'            => 'Tanggal selesai magang harus setelah tanggal mulai.',
+            'periode_id.required'              => 'Periode magang wajib dipilih.',
         ]);
 
         $mitraId = null;
@@ -160,13 +206,20 @@ class PengajuanController extends Controller
             Notifikasi::create([
                 'user_id' => $a->id,
                 'judul' => 'Pengajuan Magang Baru',
-                'pesan' => 'Mahasiswa ' . $mahasiswa->nama_lengkap . ' mengajukan Surat Pengantar/Rekomendasi Magang.',
+                'pesan' => 'Mahasiswa ' . $mahasiswa->nama_lengkap . ' mengajukan Surat Pengantar Magang.',
                 'status' => 'belum',
                 'target_url' => route('admin.pengajuan.show', $pengajuan->id),
             ]);
         }
 
         return redirect()->route('mahasiswa.pengajuan.index')->with('success', 'Pengajuan berhasil dikirim!');
+    }
+
+    private function suratPengantarTerbit(?int $mahasiswaId)
+    {
+        return SuratPersetujuan::where('mahasiswa_id', $mahasiswaId)
+            ->where('jenis_surat', 'surat_pengantar')
+            ->where('status', 'terbit');
     }
 
     private function storeSuratKeterangan(Request $request)
@@ -181,7 +234,7 @@ class PengajuanController extends Controller
         }
 
         $request->validate([
-            'pengajuan_awal_id' => 'required|exists:pengajuan_magangs,id',
+            'pengajuan_awal_id' => ['required', 'regex:/^(surat:)?[1-9][0-9]*$/'],
             'file' => 'required|file|mimes:pdf,doc,docx,jpg,jpeg,png|max:5120',
             'proposal_magang' => 'required|file|mimes:pdf,doc,docx|max:5120',
             'nomor_surat_balasan' => 'nullable|string|max:120',
@@ -193,15 +246,37 @@ class PengajuanController extends Controller
             'catatan_mahasiswa' => 'nullable|string|max:500',
         ]);
 
-        $pengajuanAwal = PengajuanMagang::where('mahasiswa_id', auth()->user()->mahasiswaProfile?->id)
-            ->where('jenis_pengajuan', 'surat_pengantar')
-            ->whereIn('status_pengajuan', ['disetujui', 'selesai'])
-            ->where('status_surat_pengantar', 'valid')
-            ->findOrFail($request->pengajuan_awal_id);
+        $surat = null;
+        $pilihan = (string) $request->input('pengajuan_awal_id');
+        if (str_starts_with($pilihan, 'surat:')) {
+            $surat = $this->suratPengantarTerbit($mahasiswa->id)
+                ->with('mitra')->findOrFail(substr($pilihan, 6));
+            $pengajuanAwal = new PengajuanMagang([
+                'mahasiswa_id' => $surat->mahasiswa_id,
+                'periode_id' => $surat->periode_id ?? $eligibility['periode']->id,
+                'jenis_magang' => $surat->mitra_id ? 'mitra' : 'mandiri',
+                'jenis_mitra' => $surat->mitra?->jenis_mitra,
+                'mitra_id' => $surat->mitra_id,
+                'nama_instansi_manual' => $surat->nama_instansi_tujuan,
+                'alamat_instansi_manual' => $surat->alamat_instansi_tujuan,
+                'kota_instansi_manual' => $surat->kota_instansi_tujuan,
+                'posisi_magang' => $surat->posisi_magang,
+                'deskripsi_kegiatan' => $surat->deskripsi_kegiatan,
+                'tanggal_mulai' => $surat->tanggal_mulai?->toDateString(),
+                'tanggal_selesai' => $surat->tanggal_selesai?->toDateString(),
+            ]);
+        } else {
+            $pengajuanAwal = PengajuanMagang::where('mahasiswa_id', auth()->user()->mahasiswaProfile?->id)
+                ->where('jenis_pengajuan', 'surat_pengantar')
+                ->whereIn('status_pengajuan', ['disetujui', 'selesai'])
+                ->where('status_surat_pengantar', 'valid')
+                ->findOrFail($request->pengajuan_awal_id);
+        }
 
         $pengajuan = PengajuanMagang::create([
             'mahasiswa_id' => $pengajuanAwal->mahasiswa_id,
             'pengajuan_awal_id' => $pengajuanAwal->id,
+            'surat_persetujuan_id' => $surat?->id,
             'jenis_pengajuan' => 'surat_keterangan',
             'periode_id' => $pengajuanAwal->periode_id,
             'jenis_magang' => $pengajuanAwal->jenis_magang,
@@ -280,7 +355,13 @@ class PengajuanController extends Controller
 
     public function edit(PengajuanMagang $pengajuan)
     {
-        $this->authorizeRevisiSuratPengantar($pengajuan);
+        $this->authorizeRevisi($pengajuan);
+
+        if ($pengajuan->jenis_pengajuan === 'surat_keterangan') {
+            $lampiran = $this->lampiranRevisiSk($pengajuan);
+
+            return view('mahasiswa.pengajuan.revisi-sk', compact('pengajuan', 'lampiran'));
+        }
 
         $mitrasBerMou = Mitra::where('jenis_mitra', 'ber_mou')->where('status_mitra_detail', 'aktif')->get();
         $mitrasNonMou = Mitra::where('jenis_mitra', 'non_mou')->where('status_mitra_detail', 'aktif')->get();
@@ -291,7 +372,11 @@ class PengajuanController extends Controller
 
     public function update(Request $request, PengajuanMagang $pengajuan)
     {
-        $this->authorizeRevisiSuratPengantar($pengajuan);
+        $this->authorizeRevisi($pengajuan);
+
+        if ($pengajuan->jenis_pengajuan === 'surat_keterangan') {
+            return $this->updateRevisiSk($request, $pengajuan);
+        }
 
         $request->validate([
             'jenis_mitra'                => 'required|in:ber_mou,non_mou,baru',
@@ -308,6 +393,16 @@ class PengajuanController extends Controller
             'tanggal_selesai'            => 'required|date|after:tanggal_mulai',
             'periode_id'                 => 'required|exists:periodes,id',
             'deskripsi_kegiatan'         => 'nullable|string',
+        ], [
+            'mitra_id.required_if'             => 'Mitra magang wajib dipilih.',
+            'mitra_id.exists'                  => 'Mitra magang yang dipilih tidak valid.',
+            'jenis_mitra.required'             => 'Jenis mitra wajib dipilih.',
+            'nama_instansi_manual.required_if' => 'Nama instansi wajib diisi.',
+            'posisi_magang.required'           => 'Posisi magang wajib diisi.',
+            'tanggal_mulai.required'           => 'Tanggal mulai magang wajib diisi.',
+            'tanggal_selesai.required'         => 'Tanggal selesai magang wajib diisi.',
+            'tanggal_selesai.after'            => 'Tanggal selesai magang harus setelah tanggal mulai.',
+            'periode_id.required'              => 'Periode magang wajib dipilih.',
         ]);
 
         $mitraId = null;
@@ -483,7 +578,7 @@ class PengajuanController extends Controller
         }
 
         if (!$mahasiswa->profileComplete()) {
-            $reasons[] = 'Profile Anda belum lengkap. Silakan lengkapi profile terlebih dahulu sebelum mengajukan magang.';
+            $reasons[] = 'Profil Anda belum lengkap. Hubungi admin untuk melengkapi data sebelum mengajukan magang.';
         }
 
         // Allow students who had a leave (cuti) to apply at semester 7
@@ -518,10 +613,91 @@ class PengajuanController extends Controller
             ->first();
     }
 
-    private function authorizeRevisiSuratPengantar(PengajuanMagang $pengajuan): void
+    private function lampiranRevisiSk(PengajuanMagang $pengajuan): array
+    {
+        $dokumen = $pengajuan->dokumens()->whereIn('jenis_dokumen', ['surat_diterima', 'proposal_magang'])
+            ->latest('id')->get()->groupBy('jenis_dokumen');
+
+        return [
+            'file' => $dokumen->get('surat_diterima')?->first(),
+            'proposal_magang' => $dokumen->get('proposal_magang')?->first(),
+        ];
+    }
+
+    private function updateRevisiSk(Request $request, PengajuanMagang $pengajuan)
+    {
+        $baru = [];
+
+        try {
+            DB::transaction(function () use ($request, $pengajuan, &$baru) {
+                $pengajuan = PengajuanMagang::whereKey($pengajuan->id)->lockForUpdate()->firstOrFail();
+                $this->authorizeRevisi($pengajuan);
+                $lampiran = $this->lampiranRevisiSk($pengajuan);
+                $harusGanti = fn ($d) => !$d || in_array($d->status_verifikasi, ['revisi', 'ditolak'], true);
+                $data = $request->validate([
+                    'file' => [Rule::requiredIf($harusGanti($lampiran['file'])), 'nullable', 'file', 'mimes:pdf,doc,docx,jpg,jpeg,png', 'max:5120'],
+                    'proposal_magang' => [Rule::requiredIf($harusGanti($lampiran['proposal_magang'])), 'nullable', 'file', 'mimes:pdf,doc,docx', 'max:5120'],
+                    'nomor_surat_balasan' => 'nullable|string|max:120',
+                    'tanggal_surat_balasan' => 'nullable|date',
+                    'pic_nama' => 'nullable|string|max:150',
+                    'pic_jabatan' => 'nullable|string|max:150',
+                    'pic_no_hp' => 'nullable|string|max:150',
+                    'pic_email' => 'nullable|email|max:150',
+                    'catatan_mahasiswa' => 'nullable|string|max:500',
+                ], [], ['file' => 'surat balasan', 'proposal_magang' => 'proposal magang']);
+
+                foreach (['file' => ['surat_diterima', 'documents/surat-balasan'], 'proposal_magang' => ['proposal_magang', 'documents/proposal']] as $field => [$jenis, $folder]) {
+                    if (!$request->hasFile($field)) {
+                        continue;
+                    }
+
+                    $path = $request->file($field)->store($folder, 'public');
+                    if (!$path) {
+                        throw new \RuntimeException('Lampiran revisi tidak dapat disimpan.');
+                    }
+
+                    $baru[] = $path;
+                    $dokumen = $lampiran[$field] ?? new Dokumen(['pengajuan_id' => $pengajuan->id, 'jenis_dokumen' => $jenis]);
+                    $dokumen->fill([
+                        'file_path' => $path,
+                        'tanggal_upload' => now()->toDateString(),
+                        'status_verifikasi' => 'pending',
+                        'catatan' => null,
+                    ])->save();
+                }
+
+                unset($data['file'], $data['proposal_magang']);
+                $pengajuan->update($data + ['status_pengajuan' => 'pending', 'catatan_admin' => null]);
+
+                StatusHistory::create([
+                    'pengajuan_id' => $pengajuan->id,
+                    'status' => 'revisi_dikirim',
+                    'keterangan' => 'Mahasiswa mengirim ulang revisi SK Magang.',
+                    'updated_by' => auth()->id(),
+                ]);
+
+                foreach (User::whereIn('role', ['admin', 'superadmin'])->pluck('id') as $adminId) {
+                    Notifikasi::create([
+                        'user_id' => $adminId,
+                        'judul' => 'Revisi SK Magang Dikirim Ulang',
+                        'pesan' => 'Pengajuan SK Magang telah direvisi dan siap diverifikasi kembali.',
+                        'status' => 'belum',
+                        'target_url' => route('admin.pengajuan.show', $pengajuan->id),
+                    ]);
+                }
+            });
+        } catch (\Throwable $exception) {
+            Storage::disk('public')->delete($baru);
+            throw $exception;
+        }
+
+        return redirect()->route('mahasiswa.pengajuan.show', $pengajuan)->with('success', 'Revisi SK Magang berhasil dikirim ulang.');
+    }
+
+    private function authorizeRevisi(PengajuanMagang $pengajuan): void
     {
         abort_unless($this->idsMatch($pengajuan->mahasiswa_id, auth()->user()->mahasiswaProfile?->id), 403);
-        abort_unless($pengajuan->jenis_pengajuan === 'surat_pengantar', 404);
+        abort_unless(in_array($pengajuan->jenis_pengajuan, ['surat_pengantar', 'surat_keterangan'], true), 404);
         abort_unless($pengajuan->status_pengajuan === 'revisi', 403);
     }
 

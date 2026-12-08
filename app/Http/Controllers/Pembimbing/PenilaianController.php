@@ -9,6 +9,7 @@ use App\Models\Penilaian;
 use App\Models\PengajuanMagang;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
 class PenilaianController extends Controller
@@ -45,61 +46,85 @@ class PenilaianController extends Controller
         }
 
         $request->validate($this->rules(), $this->validationMessages());
-        $existing = Penilaian::where('pengajuan_id', $pengajuanId)->first();
-        $filePenilaian = $existing?->file_penilaian_formal_pembimbing;
-        if ($request->hasFile('file_penilaian_formal')) {
-            if ($filePenilaian) $this->deletePublicFileIfExists($filePenilaian);
-            $filePenilaian = $request->file('file_penilaian_formal')->store('documents/penilaian/pembimbing', 'public');
-        }
 
-        $data = [
-            ...$this->stageOnePayload($request, 'pembimbing'),
-            'catatan_mitra' => $request->catatan_mitra,
-            'catatan' => $request->catatan_mitra,
-            'file_penilaian_formal_pembimbing' => $filePenilaian,
-        ];
+        try {
+            $existing = Penilaian::where('pengajuan_id', $pengajuanId)->first();
+            $filePenilaian = $existing?->file_penilaian_formal_pembimbing;
+            if ($request->hasFile('file_penilaian_formal')) {
+                if ($filePenilaian) $this->deletePublicFileIfExists($filePenilaian);
+                $filePenilaian = $request->file('file_penilaian_formal')->store('documents/penilaian/pembimbing', 'public');
+            }
 
-        if ($pengajuan->status_seminar === 'selesai') {
             $data = [
-                ...$data,
-                ...$this->seminarPayload($request, $existing, 'pembimbing'),
+                ...$this->stageOnePayload($request, 'pembimbing'),
+                'catatan_mitra' => $request->catatan_mitra,
+                'catatan' => $request->catatan_mitra,
+                'file_penilaian_formal_pembimbing' => $filePenilaian,
             ];
-        }
 
-        $penilaian = Penilaian::updateOrCreate(
-            ['pengajuan_id' => $pengajuanId],
-            $data
-        );
+            if ($pengajuan->status_seminar === 'selesai') {
+                $data = [
+                    ...$data,
+                    ...$this->seminarPayload($request, $existing, 'pembimbing'),
+                ];
+            }
 
-        $penilaian->calculateFinalScore();
-
-        if ($penilaian->nilai_akhir !== null && $pengajuan->status_pengajuan !== 'selesai') {
-            $pengajuan->update(['status_pengajuan' => 'selesai']);
-        }
-
-        if ($pengajuan->mahasiswa?->user) {
-            Notifikasi::create([
-                'user_id' => $pengajuan->mahasiswa->user->id,
-                'judul' => 'Nilai Pembimbing Lapangan Tersimpan',
-                'pesan' => 'Nilai dari pembimbing lapangan telah diperbarui. Nilai akhir tampil setelah nilai dosen pembimbing juga lengkap.',
-                'status' => 'belum',
-                'target_url' => route('mahasiswa.penilaian.show', $pengajuan->id),
-            ]);
-        }
-
-        if ($filePenilaian) {
-            Dokumen::updateOrCreate(
-                ['pengajuan_id' => $pengajuan->id, 'jenis_dokumen' => 'file_penilaian_formal_pembimbing'],
-                [
-                    'file_path' => $filePenilaian,
-                    'tanggal_upload' => now()->toDateString(),
-                    'status_verifikasi' => 'valid',
-                    'catatan' => 'File penilaian formal pembimbing lapangan',
-                ]
+            $penilaian = Penilaian::updateOrCreate(
+                ['pengajuan_id' => $pengajuanId],
+                $data
             );
-        }
 
-        return redirect()->route('pembimbing.penilaian.index')->with('success', 'Nilai pembimbing lapangan berhasil disimpan.');
+            $penilaian->calculateFinalScore();
+
+            if ($penilaian->nilai_akhir !== null && $pengajuan->status_pengajuan !== 'selesai') {
+                $pengajuan->update(['status_pengajuan' => 'selesai']);
+            }
+
+            if ($pengajuan->mahasiswa?->user) {
+                Notifikasi::create([
+                    'user_id' => $pengajuan->mahasiswa->user->id,
+                    'judul' => 'Nilai Pembimbing Lapangan Tersimpan',
+                    'pesan' => 'Pembimbing Lapangan telah menyimpan nilai Anda.',
+                    'status' => 'belum',
+                    'target_url' => route('mahasiswa.penilaian.show', $pengajuan->id),
+                ]);
+            }
+
+            Notifikasi::create([
+                'user_id' => auth()->id(),
+                'judul' => 'Nilai Berhasil Disimpan',
+                'pesan' => 'Nilai untuk ' . ($pengajuan->mahasiswa?->nama_lengkap ?? 'Mahasiswa') . ' berhasil disimpan.',
+                'status' => 'belum',
+                'target_url' => route('pembimbing.penilaian.create', $pengajuan->id),
+            ]);
+
+            if ($filePenilaian) {
+                Dokumen::updateOrCreate(
+                    ['pengajuan_id' => $pengajuan->id, 'jenis_dokumen' => 'file_penilaian_formal_pembimbing'],
+                    [
+                        'file_path' => $filePenilaian,
+                        'tanggal_upload' => now()->toDateString(),
+                        'status_verifikasi' => 'valid',
+                        'catatan' => 'File penilaian formal pembimbing lapangan',
+                    ]
+                );
+            }
+
+            return redirect()->route('pembimbing.penilaian.index')->with('success', 'Nilai berhasil disimpan.');
+        } catch (\Throwable $e) {
+            Log::error('Gagal menyimpan nilai pembimbing lapangan', [
+                'user_id' => auth()->id(),
+                'pengajuan_id' => $pengajuanId,
+                'mahasiswa_id' => $pengajuan->mahasiswa_id,
+                'role_penilai' => 'pembimbing_lapangan',
+                'message' => $e->getMessage(),
+            ]);
+
+            return redirect()
+                ->route('pembimbing.penilaian.create', $pengajuanId)
+                ->withInput()
+                ->with('error', 'Terjadi kendala saat menyimpan nilai. Silakan coba kembali atau hubungi admin.');
+        }
     }
 
     public function file($pengajuanId)
@@ -121,7 +146,7 @@ class PenilaianController extends Controller
         }
 
         foreach (array_keys(Penilaian::laporanRubrik('pembimbing') + Penilaian::presentasiRubrik('pembimbing')) as $field) {
-            $rules[$field] = 'nullable|numeric|min:50|max:100';
+            $rules[$field] = 'nullable|numeric|min:1|max:100';
         }
 
         return $rules;
@@ -133,6 +158,12 @@ class PenilaianController extends Controller
 
         foreach (array_keys(Penilaian::tahap1Fields('pembimbing')) as $field) {
             $messages[$field . '.required'] = 'Nilai wajib diisi.';
+            $messages[$field . '.numeric'] = 'Nilai harus berupa angka.';
+            $messages[$field . '.min'] = 'Nilai minimal adalah 1.';
+            $messages[$field . '.max'] = 'Nilai maksimal adalah 100.';
+        }
+
+        foreach (array_keys(Penilaian::laporanRubrik('pembimbing') + Penilaian::presentasiRubrik('pembimbing')) as $field) {
             $messages[$field . '.numeric'] = 'Nilai harus berupa angka.';
             $messages[$field . '.min'] = 'Nilai minimal adalah 1.';
             $messages[$field . '.max'] = 'Nilai maksimal adalah 100.';

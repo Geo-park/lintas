@@ -54,26 +54,31 @@
 
             .master-table-toolbar {
                 padding: .9rem 1rem;
-                border: 1px solid rgba(124, 58, 237, .12);
+                border: 1px solid #DDD5C8;
                 border-radius: 14px;
-                background: #faf8ff;
+                background: #FFFAF2;
             }
 
             .master-per-page {
                 width: 82px;
-                border-color: #ddd6fe;
+                border-color: #DDD5C8;
+                background: #FFFAF2;
+                color: #252D38;
             }
 
             .master-search {
                 width: min(260px, 45vw);
-                border-color: #ddd6fe;
+                border-color: #DDD5C8;
+                background: #FFFAF2;
+                color: #252D38;
             }
 
             .master-table-wrap {
                 width: 100%;
                 overflow-x: auto;
-                border: 1px solid rgba(124, 58, 237, .12);
+                border: 1px solid #DDD5C8;
                 border-radius: 14px;
+                background: #FFFAF2;
             }
 
             .master-table {
@@ -86,18 +91,19 @@
                 font-size: .78rem;
                 text-transform: uppercase;
                 letter-spacing: .02em;
-                color: #5b21b6;
-                background: linear-gradient(180deg, #f5f3ff 0%, #ede9fe 100%);
-                border-bottom: 1px solid #ddd6fe;
+                color: #244568;
+                background: #F3EDE2;
+                border-bottom: 2px solid #DDD5C8;
             }
 
             .master-table tbody td {
                 vertical-align: middle;
                 white-space: nowrap;
+                color: #252D38;
             }
 
             .master-table tbody tr:hover {
-                background: #faf8ff;
+                background: #FAF5EB;
             }
 
             .master-table tbody td.text-wrap-cell {
@@ -111,28 +117,30 @@
 
             .master-pagination .page-link {
                 border-radius: .55rem;
-                border-color: rgba(124, 58, 237, .18);
-                color: #7c3aed;
+                border-color: #DDD5C8;
+                color: #315A86;
                 min-width: 2.1rem;
                 text-align: center;
-                background: #fff;
+                background: #FFFAF2;
             }
 
             .master-pagination .page-link:hover {
-                background: #ede9fe;
-                color: #6d28d9;
+                background: #FFF2C9;
+                color: #244568;
+                border-color: #E8C66A;
             }
 
             .master-pagination .page-item.active .page-link {
                 color: #fff;
-                background: #8b5cf6;
-                border-color: #8b5cf6;
-                box-shadow: 0 .35rem .85rem rgba(124, 58, 237, .18);
+                background: #315A86;
+                border-color: #315A86;
+                box-shadow: 0 .35rem .85rem rgba(49, 90, 134, .2);
             }
 
             .master-pagination .page-item.disabled .page-link {
-                color: #94a3b8;
-                background: #f8fafc;
+                color: #626A73;
+                background: #F3EDE2;
+                border-color: #DDD5C8;
             }
 
             @media (max-width: 768px) {

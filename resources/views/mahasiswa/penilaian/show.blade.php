@@ -4,25 +4,25 @@
 
 @section('content')
 <style>
-    .assessment-page { font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 14px; }
-    .assessment-title { font-size: 20px; font-weight: 700; color: #2f235f; }
-    .assessment-card-title { font-size: 18px; font-weight: 700; color: #2f235f; }
-    .assessment-summary { background: linear-gradient(135deg, #f6f1ff, #ffffff); border: 1px solid #e2d6ff; border-radius: 16px; }
+    .assessment-page { font-size: 14px; }
+    .assessment-title { font-size: 20px; font-weight: 700; color: #244568; }
+    .assessment-card-title { font-size: 18px; font-weight: 700; color: #244568; }
+    .assessment-summary { background: #FFFAF2; border: 1px solid #DDD5C8; border-radius: 16px; }
     .assessment-table th, .assessment-table td { vertical-align: top; font-size: 13.5px; white-space: normal; }
-    .assessment-table th { font-weight: 700; color: #4b3a78; }
+    .assessment-table th { font-weight: 700; color: #244568; }
     .assessment-badge { font-size: 12px; padding: .38rem .55rem; border-radius: 999px; }
     .assessment-file-actions { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
-    .score-hero { background: linear-gradient(135deg, #f2ebff, #ffffff); border: 1px solid #dccfff; border-radius: 18px; }
-    .score-hero-label { color: #6b5a89; font-size: 13px; font-weight: 600; }
-    .score-hero-number { color: #5b36b2; font-size: clamp(32px, 5vw, 40px); font-weight: 800; line-height: 1; letter-spacing: 0; }
-    .score-mini-card { border: 1px solid #e8ddff; border-radius: 14px; padding: 16px; height: 100%; background: #fff; }
-    .score-mini-label { color: #6b7280; font-size: 13px; }
-    .score-mini-number { color: #4f2da8; font-size: 24px; font-weight: 800; line-height: 1.1; }
+    .score-hero { background: linear-gradient(135deg, #FFF2C9, #FFFAF2); border: 1.5px solid #DDD5C8; border-radius: 18px; }
+    .score-hero-label { color: #315A86; font-size: 13px; font-weight: 600; }
+    .score-hero-number { color: #244568; font-size: clamp(32px, 5vw, 40px); font-weight: 800; line-height: 1; letter-spacing: 0; }
+    .score-mini-card { border: 1px solid #DDD5C8; border-radius: 14px; padding: 16px; height: 100%; background: #FFFAF2; }
+    .score-mini-label { color: #626A73; font-size: 13px; }
+    .score-mini-number { color: #244568; font-size: 24px; font-weight: 800; line-height: 1.1; }
     .score-subgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
-    .score-subitem { background: #f8f5ff; border-radius: 10px; padding: 10px; }
-    .formal-file-card { border: 1px solid #e8ddff; border-radius: 14px; padding: 16px; height: 100%; background: #fff; }
-    .btn-assessment-outline { border: 1px solid #6f42c1; color: #5b36b2; background: #fff; font-weight: 600; }
-    .btn-assessment-outline:hover { background: #f2ebff; border-color: #5b36b2; color: #43208d; }
+    .score-subitem { background: #F3EDE2; border-radius: 10px; padding: 10px; }
+    .formal-file-card { border: 1px solid #DDD5C8; border-radius: 14px; padding: 16px; height: 100%; background: #FFFAF2; }
+    .btn-assessment-outline { border: 1px solid #315A86; color: #315A86; background: #FFFAF2; font-weight: 600; }
+    .btn-assessment-outline:hover { background: #FFF2C9; border-color: #E8C66A; color: #244568; }
     @media (max-width: 575.98px) { .score-subgrid { grid-template-columns: 1fr; } }
 </style>
 @php

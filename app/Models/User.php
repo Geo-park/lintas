@@ -21,27 +21,42 @@ class User extends Authenticatable
     public function dosen() { return $this->hasOne(Dosen::class); }
     public function mitraUser() { return $this->hasOne(MitraUser::class); }
     public function pembimbingLapangan() { return $this->hasOne(PembimbingLapangan::class); }
+    public function kaprodiProdi() { return $this->hasOne(Prodi::class, 'kaprodi_user_id'); }
     public function notifikasis() { return $this->hasMany(Notifikasi::class); }
 
     public function availableRoles(): array
     {
         $roles = [$this->role];
 
-        if ($this->relationLoaded('mahasiswaProfile') ? $this->mahasiswaProfile : $this->mahasiswaProfile()->exists()) {
-            $roles[] = 'mahasiswa';
-        }
+        try {
+            if ($this->relationLoaded('mahasiswaProfile') ? $this->mahasiswaProfile : $this->mahasiswaProfile()->exists()) {
+                $roles[] = 'mahasiswa';
+            }
+        } catch (\Throwable $e) {}
 
-        if ($this->relationLoaded('dosen') ? $this->dosen : $this->dosen()->exists()) {
-            $roles[] = 'dosen';
-        }
+        try {
+            if ($this->relationLoaded('dosen') ? $this->dosen : $this->dosen()->exists()) {
+                $roles[] = 'dosen';
+            }
+        } catch (\Throwable $e) {}
 
-        if ($this->relationLoaded('pembimbingLapangan') ? $this->pembimbingLapangan : $this->pembimbingLapangan()->exists()) {
-            $roles[] = 'pembimbing_lapangan';
-        }
+        try {
+            if ($this->relationLoaded('pembimbingLapangan') ? $this->pembimbingLapangan : $this->pembimbingLapangan()->exists()) {
+                $roles[] = 'pembimbing_lapangan';
+            }
+        } catch (\Throwable $e) {}
 
-        if ($this->relationLoaded('mitraUser') ? $this->mitraUser : $this->mitraUser()->exists()) {
-            $roles[] = 'mitra';
-        }
+        try {
+            if ($this->relationLoaded('mitraUser') ? $this->mitraUser : $this->mitraUser()->exists()) {
+                $roles[] = 'mitra';
+            }
+        } catch (\Throwable $e) {}
+
+        try {
+            if ($this->relationLoaded('kaprodiProdi') ? $this->kaprodiProdi : $this->kaprodiProdi()->exists()) {
+                $roles[] = 'kaprodi';
+            }
+        } catch (\Throwable $e) {}
 
         return array_values(array_unique(array_filter($roles)));
     }
@@ -65,6 +80,7 @@ class User extends Authenticatable
             'admin' => 'Admin',
             'mahasiswa' => 'Mahasiswa',
             'dosen' => 'Dosen Pembimbing',
+            'kaprodi' => 'Ketua Program Studi (Kaprodi)',
             'pembimbing_lapangan' => 'Pembimbing Lapangan',
             'mitra' => 'Mitra',
             default => ucwords(str_replace('_', ' ', (string) ($role ?: $this->activeRole()))),
@@ -74,6 +90,7 @@ class User extends Authenticatable
     public function isAdmin() { return $this->role === 'admin'; }
     public function isMahasiswa() { return $this->role === 'mahasiswa'; }
     public function isDosen() { return $this->role === 'dosen'; }
+    public function isKaprodi() { return $this->hasRoleAccess('kaprodi'); }
     public function isMitra() { return $this->role === 'mitra'; }
     public function isPembimbingLapangan() { return $this->role === 'pembimbing_lapangan'; }
     public function isSuperadmin() { return $this->role === 'superadmin'; }

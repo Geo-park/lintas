@@ -1,6 +1,6 @@
 @extends('layouts.app')
-@section('title', 'Logbook Mahasiswa')
-@section('page-title', 'Logbook Mahasiswa')
+@section('title', 'Diary Magang Mahasiswa')
+@section('page-title', 'Diary Magang Mahasiswa')
 
 @section('content')
 @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
@@ -23,7 +23,7 @@
 <div class="card p-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
-            <h6 class="fw-bold mb-1">{{ $isDetail ? 'Logbook - ' . ($pengajuan->mahasiswa->nama_lengkap ?? '-') : 'Logbook Mahasiswa Magang' }}</h6>
+            <h6 class="fw-bold mb-1">{{ $isDetail ? 'Diary Magang - ' . ($pengajuan->mahasiswa->nama_lengkap ?? '-') : 'Diary Magang Mahasiswa Magang' }}</h6>
             <div class="text-muted small">Hanya menampilkan logbook mahasiswa yang terhubung dengan instansi Anda.</div>
         </div>
     </div>
@@ -43,7 +43,7 @@
     </form>
 
     @if(!empty($missing) && count($missing))
-    <div class="alert alert-warning">Logbook mingguan belum lengkap. Sistem mendeteksi minggu yang belum memiliki logbook lengkap dan disetujui dosen serta mitra: {{ implode(', ', $missing) }}.</div>
+    <div class="alert alert-warning">Diary Magang mingguan belum lengkap. Sistem mendeteksi minggu yang belum memiliki Diary Magang lengkap dan disetujui dosen serta mitra: {{ implode(', ', $missing) }}.</div>
     @endif
 
     <div class="table-responsive">
@@ -106,7 +106,7 @@
                     </td>
                 </tr>
                 @empty
-                <tr><td colspan="9" class="text-center text-muted py-4">Belum ada logbook mahasiswa magang.</td></tr>
+                <tr><td colspan="9" class="text-center text-muted py-4">Belum ada Diary Magang mahasiswa magang.</td></tr>
                 @endforelse
             </tbody>
         </table>

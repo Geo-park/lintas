@@ -62,7 +62,7 @@
                         <td>{{ $users->firstItem() + $loop->index }}</td>
                         <td class="fw-semibold text-wrap-cell">{{ $u->name }}</td>
                         <td>{{ $u->email }}</td>
-                        <td><span class="badge badge-purple">{{ ucwords(str_replace('_', ' ', $u->role)) }}</span></td>
+                        <td><span class="badge badge-blue">{{ ucwords(str_replace('_', ' ', $u->role)) }}</span></td>
                         <td><span class="badge bg-{{ $u->status === 'aktif' ? 'success' : 'danger' }}">{{ $u->status }}</span></td>
                         <td class="text-end">
                             <a href="{{ route('admin.users.show', $u->id) }}" class="btn btn-sm btn-outline-primary">Detail</a>

@@ -25,55 +25,51 @@
         : $pengajuan->dokumens;
 @endphp
 <div class="row g-4">
-    <div class="{{ $isSuratPengantar ? 'col-md-12' : 'col-md-8' }}">
-        <div class="card p-4 mb-4">
+    <div class="{{ $isSuratPengantar ? 'col-12' : 'col-12 col-xl-7' }}">
+        <div class="card p-3 p-md-4 mb-3">
             <h6 class="fw-bold mb-3">Informasi Pengajuan</h6>
-            <table class="table table-borderless">
-                <tr><td width="200">Mahasiswa</td><td>{{ $pengajuan->mahasiswa->nama_lengkap ?? '-' }}</td></tr>
-                <tr><td>NIM</td><td>{{ $pengajuan->mahasiswa->nim ?? '-' }}</td></tr>
-                <tr><td>Instansi</td><td>{{ $pengajuan->mitra->nama_instansi ?? $pengajuan->nama_instansi_manual ?? '-' }}</td></tr>
-                <tr><td>Alamat Instansi</td><td>{{ $pengajuan->mitra->alamat ?? $pengajuan->alamat_instansi_manual ?? '-' }}</td></tr>
-                <tr><td>Kota Instansi</td><td>{{ $pengajuan->mitra->kota ?? $pengajuan->kota_instansi_manual ?? '-' }}</td></tr>
-                <tr><td>Bidang Instansi</td><td>{{ $pengajuan->mitra->bidang_industri ?? '-' }}</td></tr>
-                <tr><td>Posisi</td><td>{{ $pengajuan->posisi_magang }}</td></tr>
-                <tr><td>Periode</td><td>{{ $pengajuan->periode->nama_periode ?? '-' }}</td></tr>
-                <tr><td>Jenis Pengajuan</td><td>{{ $isSkMagang ? 'SK Magang' : 'Surat Pengantar/Rekomendasi Magang' }}</td></tr>
-                <tr><td>Tanggal</td><td>{{ $pengajuan->tanggal_mulai }} s/d {{ $pengajuan->tanggal_selesai }}</td></tr>
-                <tr><td>Rencana/Deskripsi Kegiatan</td><td>{{ $pengajuan->deskripsi_kegiatan ?? '-' }}</td></tr>
+            <dl class="row g-3 mb-0">
+                <div class="col-12 col-sm-6 col-xxl-4"><dt class="small text-muted fw-normal mb-1">Mahasiswa</dt><dd class="mb-0 text-break" style="overflow-wrap: anywhere;">{{ $pengajuan->mahasiswa->nama_lengkap ?? '-' }}</dd></div>
+                <div class="col-12 col-sm-6 col-xxl-4"><dt class="small text-muted fw-normal mb-1">NIM</dt><dd class="mb-0 text-break" style="overflow-wrap: anywhere;">{{ $pengajuan->mahasiswa->nim ?? '-' }}</dd></div>
+                <div class="col-12 col-sm-6 col-xxl-4"><dt class="small text-muted fw-normal mb-1">Instansi</dt><dd class="mb-0 text-break" style="overflow-wrap: anywhere;">{{ $pengajuan->mitra->nama_instansi ?? $pengajuan->nama_instansi_manual ?? '-' }}</dd></div>
+                <div class="col-12 col-sm-6 col-xxl-4"><dt class="small text-muted fw-normal mb-1">Alamat Instansi</dt><dd class="mb-0 text-break" style="overflow-wrap: anywhere;">{{ $pengajuan->mitra->alamat ?? $pengajuan->alamat_instansi_manual ?? '-' }}</dd></div>
+                <div class="col-12 col-sm-6 col-xxl-4"><dt class="small text-muted fw-normal mb-1">Kota Instansi</dt><dd class="mb-0 text-break" style="overflow-wrap: anywhere;">{{ $pengajuan->mitra->kota ?? $pengajuan->kota_instansi_manual ?? '-' }}</dd></div>
+                <div class="col-12 col-sm-6 col-xxl-4"><dt class="small text-muted fw-normal mb-1">Bidang Instansi</dt><dd class="mb-0 text-break" style="overflow-wrap: anywhere;">{{ $pengajuan->mitra->bidang_industri ?? '-' }}</dd></div>
+                <div class="col-12 col-sm-6 col-xxl-4"><dt class="small text-muted fw-normal mb-1">Posisi</dt><dd class="mb-0 text-break" style="overflow-wrap: anywhere;">{{ $pengajuan->posisi_magang }}</dd></div>
+                <div class="col-12 col-sm-6 col-xxl-4"><dt class="small text-muted fw-normal mb-1">Periode</dt><dd class="mb-0 text-break" style="overflow-wrap: anywhere;">{{ $pengajuan->periode->nama_periode ?? '-' }}</dd></div>
+                <div class="col-12 col-sm-6 col-xxl-4"><dt class="small text-muted fw-normal mb-1">Jenis Pengajuan</dt><dd class="mb-0 text-break" style="overflow-wrap: anywhere;">{{ $isSkMagang ? 'SK Magang' : 'Surat Pengantar Magang' }}</dd></div>
+                <div class="col-12 col-sm-6 col-xxl-4"><dt class="small text-muted fw-normal mb-1">Tanggal</dt><dd class="mb-0 text-break" style="overflow-wrap: anywhere;">{{ $pengajuan->tanggal_mulai }} s/d {{ $pengajuan->tanggal_selesai }}</dd></div>
+                <div class="col-12"><dt class="small text-muted fw-normal mb-1">Rencana/Deskripsi Kegiatan</dt><dd class="mb-0 text-break" style="overflow-wrap: anywhere;">{{ $pengajuan->deskripsi_kegiatan ?? '-' }}</dd></div>
                 @if($isSkMagang)
-                    <tr><td>Pengajuan Surat Pengantar Terkait</td><td>
-                        @if($pengajuanAwal)
+                    <div class="col-12 col-sm-6 col-xxl-4"><dt class="small text-muted fw-normal mb-1">Pengajuan Surat Pengantar Terkait</dt><dd class="mb-0 text-break" style="overflow-wrap: anywhere;">@if($pengajuanAwal)
                             <a href="{{ route('admin.pengajuan.show', $pengajuanAwal->id) }}">#{{ $pengajuanAwal->id }} - {{ $pengajuanAwal->mitra->nama_instansi ?? $pengajuanAwal->nama_instansi_manual ?? '-' }}</a>
                         @else
                             -
-                        @endif
-                    </td></tr>
-                    <tr><td>Nomor Surat Balasan</td><td>{{ $pengajuan->nomor_surat_balasan ?? '-' }}</td></tr>
-                    <tr><td>Tanggal Surat Balasan</td><td>{{ $pengajuan->tanggal_surat_balasan ?? '-' }}</td></tr>
-                    <tr><td>Pembimbing Lapangan</td><td>{{ $pengajuan->pembimbingLapangan->nama ?? $pengajuan->pic_nama ?? $pengajuan->mitra->pembimbing_lapangan_nama ?? '-' }}</td></tr>
-                    <tr><td>Jabatan Pembimbing</td><td>{{ $pengajuan->pembimbingLapangan->jabatan ?? $pengajuan->pic_jabatan ?? $pengajuan->mitra->pembimbing_lapangan_jabatan ?? '-' }}</td></tr>
-                    <tr><td>Kontak Pembimbing</td><td>{{ $pengajuan->pembimbingLapangan->no_hp ?? $pengajuan->pic_no_hp ?? $pengajuan->mitra->pembimbing_lapangan_kontak ?? '-' }}</td></tr>
-                    <tr><td>Email Pembimbing</td><td>{{ $pengajuan->pembimbingLapangan->email ?? $pengajuan->pic_email ?? $pengajuan->mitra->pembimbing_lapangan_email ?? '-' }}</td></tr>
-                    <tr><td>Status Akun Pembimbing</td><td>
-                        @if($pengajuan->pembimbingLapangan?->user)
+                        @endif</dd></div>
+                    <div class="col-12 col-sm-6 col-xxl-4"><dt class="small text-muted fw-normal mb-1">Nomor Surat Balasan</dt><dd class="mb-0 text-break" style="overflow-wrap: anywhere;">{{ $pengajuan->nomor_surat_balasan ?? '-' }}</dd></div>
+                    <div class="col-12 col-sm-6 col-xxl-4"><dt class="small text-muted fw-normal mb-1">Tanggal Surat Balasan</dt><dd class="mb-0 text-break" style="overflow-wrap: anywhere;">{{ $pengajuan->tanggal_surat_balasan ?? '-' }}</dd></div>
+                    <div class="col-12 col-sm-6 col-xxl-4"><dt class="small text-muted fw-normal mb-1">Pembimbing Lapangan</dt><dd class="mb-0 text-break" style="overflow-wrap: anywhere;">{{ $pengajuan->pembimbingLapangan->nama ?? $pengajuan->pic_nama ?? $pengajuan->mitra->pembimbing_lapangan_nama ?? '-' }}</dd></div>
+                    <div class="col-12 col-sm-6 col-xxl-4"><dt class="small text-muted fw-normal mb-1">Jabatan Pembimbing</dt><dd class="mb-0 text-break" style="overflow-wrap: anywhere;">{{ $pengajuan->pembimbingLapangan->jabatan ?? $pengajuan->pic_jabatan ?? $pengajuan->mitra->pembimbing_lapangan_jabatan ?? '-' }}</dd></div>
+                    <div class="col-12 col-sm-6 col-xxl-4"><dt class="small text-muted fw-normal mb-1">Kontak Pembimbing</dt><dd class="mb-0 text-break" style="overflow-wrap: anywhere;">{{ $pengajuan->pembimbingLapangan->no_hp ?? $pengajuan->pic_no_hp ?? $pengajuan->mitra->pembimbing_lapangan_kontak ?? '-' }}</dd></div>
+                    <div class="col-12 col-sm-6 col-xxl-4"><dt class="small text-muted fw-normal mb-1">Email Pembimbing</dt><dd class="mb-0 text-break" style="overflow-wrap: anywhere;">{{ $pengajuan->pembimbingLapangan->email ?? $pengajuan->pic_email ?? $pengajuan->mitra->pembimbing_lapangan_email ?? '-' }}</dd></div>
+                    <div class="col-12 col-sm-6 col-xxl-4"><dt class="small text-muted fw-normal mb-1">Status Akun Pembimbing</dt><dd class="mb-0 text-break" style="overflow-wrap: anywhere;">@if($pengajuan->pembimbingLapangan?->user)
                             <span class="badge bg-{{ $pengajuan->pembimbingLapangan->user->status === 'aktif' ? 'success' : 'secondary' }}">{{ ucwords(str_replace('_', ' ', $pengajuan->pembimbingLapangan->user->status)) }}</span>
                             <div class="small text-muted mt-1">Email akses: {{ $pengajuan->pembimbingLapangan->email_akses_terkirim ? 'sudah dikirim' : 'belum/gagal dikirim' }}</div>
                         @else
                             <span class="badge bg-light text-dark border">Belum dibuat/terhubung</span>
-                        @endif
-                    </td></tr>
+                        @endif</dd></div>
                 @endif
-                <tr><td>Status</td><td><span class="badge bg-warning">{{ ucwords(str_replace('_', ' ', $pengajuan->status_pengajuan)) }}</span></td></tr>
+                <div class="col-12 col-sm-6 col-xxl-4"><dt class="small text-muted fw-normal mb-1">Status</dt><dd class="mb-0 text-break" style="overflow-wrap: anywhere;"><span class="badge bg-warning">{{ ucwords(str_replace('_', ' ', $pengajuan->status_pengajuan)) }}</span></dd></div>
                 @if($pengajuan->catatan_admin)
-                <tr><td>Catatan Admin</td><td>{{ $pengajuan->catatan_admin }}</td></tr>
+                <div class="col-12"><dt class="small text-muted fw-normal mb-1">Catatan Admin</dt><dd class="mb-0 text-break" style="overflow-wrap: anywhere;">{{ $pengajuan->catatan_admin }}</dd></div>
                 @endif
-            </table>
+            </dl>
         </div>
 
         @if($pengajuan->mitra)
-        <div class="card p-4 mb-4">
+        <div class="card p-3 p-md-4 mb-3">
             <h6 class="fw-bold mb-3">Status Mitra</h6>
-            <table class="table table-borderless">
+            <table class="table table-sm table-borderless mb-0">
                 <tr><td width="200">Nama Mitra</td><td>{{ $pengajuan->mitra->nama_instansi }}</td></tr>
                 <tr><td>Status Mitra</td><td>{{ ucfirst(str_replace('_', ' ', $pengajuan->mitra->status_mitra_detail ?? 'tidak tersedia')) }}</td></tr>
                 <tr><td>Status MoU</td><td>{{ ucfirst(str_replace('_', ' ', $pengajuan->mitra->status_mou ?? 'tidak')) }}</td></tr>
@@ -91,9 +87,9 @@
         @endif
 
         @unless($isSuratPengantar)
-        <div class="card p-4 mb-4">
+        <div class="card p-3 p-md-4 mb-3">
             <h6 class="fw-bold mb-3">Status Dokumen</h6>
-            <table class="table table-borderless">
+            <table class="table table-sm table-borderless mb-0">
                 <tr><td width="200">Surat Pengantar</td><td><span class="badge bg-{{ $pengajuan->status_surat_pengantar === 'valid' ? 'success' : ($pengajuan->status_surat_pengantar === 'revisi' ? 'danger' : 'warning') }}">{{ ucwords(str_replace('_', ' ', $pengajuan->status_surat_pengantar ?? 'belum_ada')) }}</span></td></tr>
                 @unless($isSuratPengantar)
                 <tr><td>Surat Keterangan</td><td><span class="badge bg-{{ $pengajuan->status_surat_keterangan === 'valid' ? 'success' : ($pengajuan->status_surat_keterangan === 'revisi' ? 'danger' : 'warning') }}">{{ ucwords(str_replace('_', ' ', $pengajuan->status_surat_keterangan ?? 'belum_ada')) }}</span></td></tr>
@@ -165,103 +161,13 @@
         </div>
         @endunless
 
-        @if($isSuratPengantar && $pengajuan->status_pengajuan === 'selesai')
-        <div class="card p-4">
-            <h6 class="fw-bold mb-3">Dokumen Surat Pengantar/Rekomendasi</h6>
-            @if($hasFile($suratPengantar))
-                <p class="text-muted mb-3">Pengajuan sudah selesai dan surat sudah diupload admin.</p>
-                <a href="{{ route('admin.dokumen.preview', $suratPengantar->id) }}" target="_blank" class="btn btn-outline-primary">Preview</a>
-                <a href="{{ route('admin.dokumen.download', $suratPengantar->id) }}" class="btn btn-success">Download</a>
-            @else
-                <p class="text-muted mb-0">Status selesai, tetapi file surat belum ditemukan.</p>
-            @endif
-        </div>
-        @elseif($pengajuan->status_pengajuan === 'dibatalkan')
-        <div class="alert alert-secondary">Pengajuan ini telah dibatalkan oleh mahasiswa. Tidak ada proses lanjutan yang perlu dilakukan.</div>
-        @else
-        <div class="card p-4">
-            <h6 class="fw-bold mb-3">Update Status</h6>
-            <form action="{{ route('admin.pengajuan.status', $pengajuan->id) }}" method="POST" enctype="multipart/form-data">
-                @csrf
-                <div class="mb-3">
-                    <label class="form-label">Status</label>
-                    <select name="status" class="form-select">
-                        <option value="pending" {{ $pengajuan->status_pengajuan === 'pending' ? 'selected' : '' }}>Pending</option>
-                        <option value="disetujui" {{ $pengajuan->status_pengajuan === 'disetujui' ? 'selected' : '' }}>Disetujui</option>
-                        <option value="revisi" {{ $pengajuan->status_pengajuan === 'revisi' ? 'selected' : '' }}>Revisi</option>
-                        <option value="ditolak" {{ $pengajuan->status_pengajuan === 'ditolak' ? 'selected' : '' }}>Ditolak</option>
-                        @unless($isSuratPengantar)
-                        <option value="berjalan" {{ $pengajuan->status_pengajuan === 'berjalan' ? 'selected' : '' }}>Berjalan</option>
-                        @endunless
-                        <option value="selesai" {{ $pengajuan->status_pengajuan === 'selesai' ? 'selected' : '' }}>Selesai</option>
-                    </select>
-                </div>
-                @if(!$isSuratPengantar && $pengajuan->mitra && $pengajuan->mitra->status_mitra_detail === 'menunggu_verifikasi')
-                <div class="mb-3">
-                    <label class="form-label">Verifikasi Mitra</label>
-                    <select name="verify_mitra_status" class="form-select">
-                        <option value="menunggu_verifikasi" selected>Menunggu Verifikasi</option>
-                        <option value="aktif">Aktif</option>
-                        <option value="nonaktif">Nonaktif</option>
-                    </select>
-                </div>
-                @endif                @if($isSuratPengantar)
-                <div class="mb-3">
-                    <label class="form-label">Catatan</label>
-                    <textarea name="catatan" class="form-control" rows="3">{{ old('catatan') }}</textarea>
-                </div>
-                @endif
-                @if($isSuratPengantar)
-                <div class="mb-3">
-                    <label class="form-label">Upload Surat Pengantar/Rekomendasi Magang</label>
-                    <input type="file" name="surat_pengantar_file" class="form-control" accept=".pdf,.doc,.docx">
-                    @if($hasFile($suratPengantar))
-                        <div class="small text-muted mt-2">
-                            File surat sudah tersedia. Upload file baru hanya jika ingin mengganti.
-                            <a href="{{ route('admin.dokumen.preview', $suratPengantar->id) }}" target="_blank">Preview</a>
-                            <a href="{{ route('admin.dokumen.download', $suratPengantar->id) }}">Download</a>
-                        </div>
-                    @else
-                        <div class="small text-muted mt-2">Wajib diupload saat status diubah menjadi Selesai. Status Disetujui boleh disimpan tanpa file.</div>
-                    @endif
-                </div>
-                @endif
-                @if($isSkMagang)
-                <div class="mb-3">
-                    <label class="form-label">Upload Surat Keterangan Magang</label>
-                    <input type="file" name="surat_keterangan_file" class="form-control" accept=".pdf,.doc,.docx">
-                    <div class="small text-muted mt-2">
-                        @if($hasFile($suratKeterangan))
-                            <div class="mb-1">Surat Keterangan Magang tersedia.</div>
-                            <a href="{{ route('admin.dokumen.preview', $suratKeterangan->id) }}" target="_blank" class="btn btn-sm btn-outline-primary">Preview</a>
-                            <a href="{{ route('admin.dokumen.download', $suratKeterangan->id) }}" class="btn btn-sm btn-outline-success">Download</a>
-                        @else
-                            Surat Keterangan Magang belum tersedia.
-                        @endif
-                    </div>
-                </div>
-                <div class="mb-3">
-                    <label class="form-label">Upload SK Magang</label>
-                    <input type="file" name="sk_magang_file" class="form-control" accept=".pdf,.doc,.docx">
-                    <div class="small text-muted mt-2">
-                        @if($hasFile($skMagang))
-                            <div class="mb-1">SK Magang tersedia.</div>
-                            <a href="{{ route('admin.dokumen.preview', $skMagang->id) }}" target="_blank" class="btn btn-sm btn-outline-primary">Preview</a>
-                            <a href="{{ route('admin.dokumen.download', $skMagang->id) }}" class="btn btn-sm btn-outline-success">Download</a>
-                        @else
-                            SK Magang belum tersedia.
-                        @endif
-                    </div>
-                </div>
-                @endif
-                <button type="submit" class="btn btn-primary">Update Status</button>
-            </form>
-        </div>
+        @if($isSuratPengantar)
+            @include('admin.pengajuan._status-actions')
         @endif
     </div>
 
     @unless($isSuratPengantar)
-    <div class="col-md-4">
+    <div class="col-12 col-xl-5 d-flex flex-column gap-3">
         @if($isSkMagang)
         <div class="card p-4">
             <h6 class="fw-bold mb-3">Tugaskan Dosen Pembimbing</h6>
@@ -280,6 +186,8 @@
             </form>
         </div>
         @endif
+
+        @include('admin.pengajuan._status-actions')
 
         @unless($isSkMagang)
         <div class="card p-4 mt-4">

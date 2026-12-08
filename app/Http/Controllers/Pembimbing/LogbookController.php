@@ -74,8 +74,8 @@ class LogbookController extends Controller
         if ($pengajuan?->mahasiswa?->user) {
             Notifikasi::create([
                 'user_id' => $pengajuan->mahasiswa->user->id,
-                'judul' => $request->status === 'revisi' ? 'Revisi Logbook dari Pembimbing Lapangan' : 'Logbook Disetujui Pembimbing Lapangan',
-                'pesan' => 'Logbook tanggal ' . $logbook->tanggal . ' diberi status pembimbing lapangan: ' . $request->status . '. Catatan: ' . ($request->catatan ?? '-'),
+                'judul' => $request->status === 'revisi' ? 'Revisi Diary Magang dari Pembimbing Lapangan' : 'Diary Magang Disetujui Pembimbing Lapangan',
+                'pesan' => 'Diary Magang tanggal ' . $logbook->tanggal . ' diberi status pembimbing lapangan: ' . $request->status . '. Catatan: ' . ($request->catatan ?? '-'),
                 'status' => 'belum',
                 'target_url' => route('mahasiswa.logbook.index', $pengajuan->id),
             ]);
@@ -88,7 +88,7 @@ class LogbookController extends Controller
     {
         $pengajuan = $this->findPengajuanForPembimbing($logbook->pengajuan_id);
         abort_unless($this->idsMatch($logbook->pengajuan_id, $pengajuan->id), 403);
-        $extension = pathinfo($this->normalizePublicPath($logbook->bukti_foto) ?: $logbook->bukti_foto, PATHINFO_EXTENSION) ?: 'jpg'; return $this->publicInlineResponse($logbook->bukti_foto, 'Bukti Logbook ' . ($pengajuan->mahasiswa->nama_lengkap ?? 'Mahasiswa') . '.' . $extension);
+        $extension = pathinfo($this->normalizePublicPath($logbook->bukti_foto) ?: $logbook->bukti_foto, PATHINFO_EXTENSION) ?: 'jpg'; return $this->publicInlineResponse($logbook->bukti_foto, 'Bukti Diary Magang ' . ($pengajuan->mahasiswa->nama_lengkap ?? 'Mahasiswa') . '.' . $extension);
     }
 
     private function logbookQueryForPembimbing()

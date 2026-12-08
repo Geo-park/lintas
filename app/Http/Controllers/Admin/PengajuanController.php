@@ -61,37 +61,22 @@ class PengajuanController extends Controller
     public function updateStatus(Request $request, $id)
     {
         $pengajuan = PengajuanMagang::with(['mitra', 'bimbingans.dosen'])->findOrFail($id);
-        $hasStoredAdminFile = function (string $jenisDokumen) use ($pengajuan): bool {
-            return Dokumen::where('pengajuan_id', $pengajuan->id)
-                ->where('jenis_dokumen', $jenisDokumen)
-                ->whereNotNull('file_path')
-                ->get()
-                ->contains(fn($dokumen) => $dokumen->file_path && $this->publicFileExists($dokumen->file_path));
-        };
-        $needsSuratPengantarFile = $pengajuan->jenis_pengajuan === 'surat_pengantar'
-            && $request->input('status') === 'selesai'
-            && !$hasStoredAdminFile('surat_pengantar');
-        $needsSuratKeteranganFile = $pengajuan->jenis_pengajuan === 'surat_keterangan'
-            && $request->input('status') === 'berjalan'
-            && !$hasStoredAdminFile('surat_keterangan_magang');
-        $needsSkMagangFile = $pengajuan->jenis_pengajuan === 'surat_keterangan'
-            && $request->input('status') === 'selesai'
-            && !$hasStoredAdminFile('sk_magang');
-        $allowedStatuses = $pengajuan->jenis_pengajuan === 'surat_pengantar'
-            ? ['pending', 'disetujui', 'revisi', 'ditolak', 'selesai']
-            : ['pending', 'disetujui', 'revisi', 'ditolak', 'berjalan', 'selesai'];
-
         $request->validate([
-            'status' => ['required', Rule::in($allowedStatuses)],
+            'status' => ['required', Rule::in(['disetujui', 'revisi', 'ditolak'])],
             'catatan' => 'nullable|string|max:500',
             'verify_mitra_status' => 'nullable|in:aktif,nonaktif,menunggu_verifikasi',
             'mitra_id' => 'nullable|exists:mitras,id',
-            'surat_pengantar_file' => [Rule::requiredIf($needsSuratPengantarFile), 'nullable', 'file', 'mimes:pdf,doc,docx', 'max:5120'],
-            'surat_keterangan_file' => [Rule::requiredIf($needsSuratKeteranganFile), 'nullable', 'file', 'mimes:pdf,doc,docx', 'max:5120'],
-            'sk_magang_file' => [Rule::requiredIf($needsSkMagangFile), 'nullable', 'file', 'mimes:pdf,doc,docx', 'max:5120'],
+            'surat_pengantar_file' => ['nullable', 'file', 'mimes:pdf,doc,docx', 'max:5120'],
+            'surat_keterangan_file' => ['nullable', 'file', 'mimes:pdf,doc,docx', 'max:5120'],
+            'sk_magang_file' => ['nullable', 'file', 'mimes:pdf,doc,docx', 'max:5120'],
         ]);
 
-        if ($pengajuan->jenis_pengajuan === 'surat_keterangan' && ($request->input('status') === 'berjalan' || $request->hasFile('surat_keterangan_file'))) {
+        if ($request->input('status') !== 'disetujui'
+            && ($request->hasFile('surat_pengantar_file') || $request->hasFile('surat_keterangan_file') || $request->hasFile('sk_magang_file'))) {
+            return back()->withInput()->withErrors(['status' => 'Pilih Disetujui untuk mengunggah dokumen penerbitan.']);
+        }
+
+        if ($pengajuan->jenis_pengajuan === 'surat_keterangan' && $request->hasFile('surat_keterangan_file')) {
             $hasDosenPembimbing = $pengajuan->bimbingans()->exists();
             if (!$hasDosenPembimbing) {
                 return redirect()->back()
@@ -126,6 +111,9 @@ class PengajuanController extends Controller
         }
 
         $statusPengajuan = $request->status;
+        if ($statusPengajuan === 'disetujui' && in_array($pengajuan->status_pengajuan, ['berjalan', 'selesai'], true)) {
+            $statusPengajuan = $pengajuan->status_pengajuan;
+        }
         $pengajuan->update([
             'status_pengajuan' => $statusPengajuan,
             'catatan_admin'    => $request->catatan,
@@ -137,12 +125,13 @@ class PengajuanController extends Controller
 
         if ($pengajuan->jenis_pengajuan === 'surat_keterangan' && $request->input('status') === 'disetujui') {
             $this->activateMitraAfterAcceptance($pengajuan);
-            $pembimbingResult = $this->ensurePembimbingLapanganAccount($pengajuan);
-            $accountMessage = $pembimbingResult['message'] ?? null;
+            $this->ensurePembimbingLapanganAccount($pengajuan);
         }
 
         if ($pengajuan->jenis_pengajuan === 'surat_pengantar' && $request->hasFile('surat_pengantar_file')) {
             $this->storeSuratPengantarUpload($pengajuan, $request);
+            $statusPengajuan = 'selesai';
+            $pengajuan->update(['status_pengajuan' => $statusPengajuan]);
         }
 
         if ($pengajuan->jenis_pengajuan === 'surat_keterangan') {
@@ -191,12 +180,7 @@ class PengajuanController extends Controller
             ]);
         }
 
-        $successMessage = 'Status berhasil diperbarui.';
-        if (!empty($accountMessage)) {
-            $successMessage .= ' ' . $accountMessage;
-        }
-
-        return redirect()->back()->with('success', $successMessage);
+        return redirect()->back()->with('success', 'Berhasil.');
     }
 
     public function assignDosen(Request $request, $id)
@@ -466,7 +450,7 @@ class PengajuanController extends Controller
 
         return [
             'pembimbing' => $pembimbing,
-            'message' => ($createdUser ? 'Akun Pembimbing Lapangan berhasil dibuat: ' . $email . ' dengan password awal 12345678.' : 'Akun Pembimbing Lapangan berhasil dihubungkan ke akun yang sudah ada: ' . $email . '.') . $emailMessage,
+            'message' => 'Pembimbing lapangan berhasil terhubung.' . $emailMessage,
         ];
     }
     private function activateMitraAfterAcceptance(PengajuanMagang $pengajuan): void
