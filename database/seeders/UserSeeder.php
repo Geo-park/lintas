@@ -2,11 +2,8 @@
 
 namespace Database\Seeders;
 
-use App\Models\Dosen;
 use App\Models\Fakultas;
-use App\Models\MahasiswaProfile;
 use App\Models\Mitra;
-use App\Models\PembimbingLapangan;
 use App\Models\Periode;
 use App\Models\Prodi;
 use App\Models\User;
@@ -74,7 +71,7 @@ class UserSeeder extends Seeder
                 ]
             );
 
-            $mitraBerMou = Mitra::updateOrCreate(
+            Mitra::updateOrCreate(
                 ['nama_instansi' => 'PT Inovasi Digital Nusantara'],
                 [
                     'jenis_instansi' => 'Perusahaan',
@@ -130,76 +127,6 @@ class UserSeeder extends Seeder
                 'Admin MBKM',
                 'admin',
                 $configuredPassword
-            );
-
-            $mahasiswa = $this->upsertDevUser(
-                'mahasiswa@mbkm.ac.id',
-                'Ahmad Fauzi',
-                'mahasiswa',
-                $configuredPassword
-            );
-
-            MahasiswaProfile::updateOrCreate(
-                ['user_id' => $mahasiswa->id],
-                [
-                    'nim' => '2021001',
-                    'nama_lengkap' => 'Ahmad Fauzi',
-                    'jenis_kelamin' => 'L',
-                    'tanggal_lahir' => '2003-04-15',
-                    'no_hp' => '08123456789',
-                    'email' => 'ahmad.fauzi@student.test',
-                    'alamat_lengkap' => 'Jl. Pendidikan No. 5',
-                    'kota' => 'Bandung',
-                    'provinsi' => 'Jawa Barat',
-                    'kode_pos' => '40123',
-                    'fakultas_id' => $fakultas->id,
-                    'prodi_id' => $prodi->id,
-                    'angkatan' => 2023,
-                    'semester' => 5,
-                    'sks_lulus' => 100,
-                    'pernah_cuti' => false,
-                    'ipk' => 3.75,
-                    'status_mahasiswa' => 'aktif',
-                ]
-            );
-
-            $dosen = $this->upsertDevUser(
-                'dosen@mbkm.ac.id',
-                'Dr. Budi Santoso',
-                'dosen',
-                $configuredPassword
-            );
-
-            Dosen::updateOrCreate(
-                ['user_id' => $dosen->id],
-                [
-                    'nidn' => '0012345678',
-                    'nama_dosen' => 'Dr. Budi Santoso',
-                    'prodi_id' => $prodi->id,
-                    'no_hp' => '08234567890',
-                ]
-            );
-
-            $pembimbingUser = $this->upsertDevUser(
-                'pembimbing@mbkm.ac.id',
-                'Rina Pratiwi',
-                'pembimbing_lapangan',
-                $configuredPassword
-            );
-
-            PembimbingLapangan::updateOrCreate(
-                ['email' => 'pembimbing@mbkm.ac.id'],
-                [
-                    'user_id' => $pembimbingUser->id,
-                    'mitra_id' => $mitraBerMou->id,
-                    'nama' => 'Rina Pratiwi',
-                    'jabatan' => 'HR Manager',
-                    'no_hp' => '081200000001',
-                    'instansi' => $mitraBerMou->nama_instansi,
-                    'status' => 'aktif',
-                    'profile_status' => 'lengkap',
-                    'email_akses_terkirim' => false,
-                ]
             );
         });
     }
